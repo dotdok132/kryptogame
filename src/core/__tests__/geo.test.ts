@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { findCityById, searchCities, WORLD_CITIES } from '../cities';
-import { bearingDeg, destinationPoint, greatCircleIntersection, haversineKm, midpoint } from '../geo';
+import {
+  bearingDeg,
+  destinationPoint,
+  findExactCityQuads,
+  greatCircleIntersection,
+  haversineKm,
+  midpoint,
+  sampleGreatCircle,
+} from '../geo';
 
 describe('geo & cities', () => {
   it('contains 115+ European and American cities with zero Russian cities', () => {
@@ -38,5 +46,28 @@ describe('geo & cities', () => {
     expect(inter).not.toBeNull();
     expect(inter!.lon).toBeGreaterThan(8.5);
     expect(inter!.lon).toBeLessThan(11.5);
+  });
+
+  it('samples true great-circle arcs and finds pinpoint city intersections', () => {
+    const lon = findCityById('lon')!;
+    const nyc = findCityById('nyc')!;
+    const arc = sampleGreatCircle(lon, nyc, 24);
+    expect(arc.length).toBe(25);
+    expect(haversineKm(arc[0], lon)).toBeLessThan(0.1);
+    expect(haversineKm(arc[24], nyc)).toBeLessThan(0.1);
+    // Mid-arc on North Atlantic great circle curves further north than linear midpoint lat
+    expect(arc[12].lat).toBeGreaterThan((lon.lat + nyc.lat) / 2 + 2);
+
+    const eu = WORLD_CITIES.filter((c) => c.region === 'eu');
+    const am = WORLD_CITIES.filter((c) => c.region === 'am');
+    const euQuads = findExactCityQuads(eu, { maxErrKm: 8, minNeighborKm: 120, maxLegKm: 4200, minCrossingDeg: 35 });
+    const amQuads = findExactCityQuads(am, { maxErrKm: 8, minNeighborKm: 120, maxLegKm: 4500, minCrossingDeg: 35 });
+    expect(euQuads.length).toBeGreaterThanOrEqual(10);
+    expect(amQuads.length).toBeGreaterThanOrEqual(1);
+    for (const q of [...euQuads, ...amQuads]) {
+      expect(q.errKm).toBeLessThanOrEqual(8);
+      expect(q.crossingAngleDeg).toBeGreaterThanOrEqual(35);
+      expect(new Set([q.a1.id, q.a2.id, q.b1.id, q.b2.id, q.hub.id]).size).toBe(5);
+    }
   });
 });

@@ -111,3 +111,128 @@ export function greatCircleIntersection(
 export function formatCoords(p: LatLon): string {
   return `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
 }
+
+function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/**
+ * Sample true spherical great-circle points between a and b via SLERP.
+ * Ensures rendered Leaflet polylines match greatCircleIntersection visually.
+ */
+export function sampleGreatCircle(a: LatLon, b: LatLon, segments = 48): LatLon[] {
+  const va = norm(toVec(a));
+  const vb = norm(toVec(b));
+  const cosOmega = Math.max(-1, Math.min(1, dot(va, vb)));
+  const omega = Math.acos(cosOmega);
+  if (omega < 1e-6 || segments < 1) return [a, b];
+
+  const sinOmega = Math.sin(omega);
+  const pts: LatLon[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const wa = Math.sin((1 - t) * omega) / sinOmega;
+    const wb = Math.sin(t * omega) / sinOmega;
+    pts.push(
+      fromVec([
+        wa * va[0] + wb * vb[0],
+        wa * va[1] + wb * vb[1],
+        wa * va[2] + wb * vb[2],
+      ]),
+    );
+  }
+  return pts;
+}
+
+export interface CityQuad<T extends LatLon & { id: string }> {
+  a1: T;
+  a2: T;
+  b1: T;
+  b2: T;
+  hub: T;
+  errKm: number;
+  crossingAngleDeg: number;
+}
+
+/**
+ * Finds quads of 4 distinct cities whose two great-circle segments cross
+ * directly over a 5th unambiguous hub city (within maxErrKm).
+ */
+export function findExactCityQuads<T extends LatLon & { id: string }>(
+  pool: readonly T[],
+  options?: {
+    maxErrKm?: number;
+    minNeighborKm?: number;
+    minLegKm?: number;
+    maxLegKm?: number;
+    minCrossingDeg?: number;
+    limitPerHub?: number;
+  },
+): CityQuad<T>[] {
+  const maxErrKm = options?.maxErrKm ?? 8;
+  const minNeighborKm = options?.minNeighborKm ?? 120;
+  const minLegKm = options?.minLegKm ?? 220;
+  const maxLegKm = options?.maxLegKm ?? 4200;
+  const minCrossingDeg = options?.minCrossingDeg ?? 35;
+  const limitPerHub = options?.limitPerHub ?? 3;
+  const maxAbsCos = Math.cos(minCrossingDeg * DEG2RAD);
+
+  const results: CityQuad<T>[] = [];
+
+  for (const hub of pool) {
+    let minOther = Infinity;
+    for (const c of pool) {
+      if (c.id === hub.id) continue;
+      const d = haversineKm(hub, c);
+      if (d < minOther) minOther = d;
+    }
+    if (minOther < minNeighborKm) continue;
+
+    // Collect geodesic chords passing near hub with hub strictly between endpoints
+    const chords: [T, T][] = [];
+    for (let i = 0; i < pool.length; i++) {
+      const a = pool[i];
+      if (a.id === hub.id) continue;
+      const da = haversineKm(a, hub);
+      if (da < minLegKm || da > maxLegKm) continue;
+      for (let j = i + 1; j < pool.length; j++) {
+        const b = pool[j];
+        if (b.id === hub.id) continue;
+        const db = haversineKm(b, hub);
+        if (db < minLegKm || db > maxLegKm) continue;
+        const dab = haversineKm(a, b);
+        if (Math.abs(da + db - dab) < 1.5) {
+          chords.push([a, b]);
+        }
+      }
+    }
+
+    if (chords.length < 2) continue;
+
+    const hubHits: CityQuad<T>[] = [];
+    const maxScan = Math.min(chords.length, 40);
+    for (let i = 0; i < maxScan; i++) {
+      const [a1, a2] = chords[i];
+      const n1 = norm(cross(toVec(a1), toVec(a2)));
+      for (let j = i + 1; j < maxScan; j++) {
+        const [b1, b2] = chords[j];
+        if (new Set([a1.id, a2.id, b1.id, b2.id]).size < 4) continue;
+        const n2 = norm(cross(toVec(b1), toVec(b2)));
+        const absCos = Math.abs(dot(n1, n2));
+        if (absCos > maxAbsCos) continue;
+        const inter = greatCircleIntersection(a1, a2, b1, b2);
+        if (!inter) continue;
+        const errKm = haversineKm(inter, hub);
+        if (errKm <= maxErrKm) {
+          const crossingAngleDeg = Math.acos(absCos) * RAD2DEG;
+          hubHits.push({ a1, a2, b1, b2, hub, errKm, crossingAngleDeg });
+        }
+      }
+    }
+
+    hubHits.sort((x, y) => x.errKm - y.errKm || y.crossingAngleDeg - x.crossingAngleDeg);
+    results.push(...hubHits.slice(0, limitPerHub));
+  }
+
+  return results.sort((x, y) => x.errKm - y.errKm);
+}

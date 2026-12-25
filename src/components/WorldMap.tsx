@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Trash2 } from 'lucide-react';
 import { searchCities, type CityRecord } from '../core/cities';
-import { bearingDeg, formatCoords, greatCircleIntersection, haversineKm, midpoint } from '../core/geo';
+import {
+  bearingDeg,
+  formatCoords,
+  greatCircleIntersection,
+  haversineKm,
+  midpoint,
+  sampleGreatCircle,
+} from '../core/geo';
 import type { MapCircle, MapLine, MapPin } from '../state/useInvestigationStore';
 
 interface WorldMapProps {
@@ -131,10 +138,7 @@ export function WorldMap({
       const dist = haversineKm(a, b);
       const brg = bearingDeg(a, b);
       const poly = L.polyline(
-        [
-          [a.lat, a.lon],
-          [b.lat, b.lon],
-        ],
+        sampleGreatCircle(a, b, 48).map((p) => [p.lat, p.lon] as [number, number]),
         {
           color: l.color ?? '#b8382c',
           weight: 2,

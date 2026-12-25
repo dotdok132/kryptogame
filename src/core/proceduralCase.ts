@@ -10,7 +10,7 @@ import {
   hashVerdictTuple,
   verdictPassphrase,
 } from './cryptoSeal';
-import { haversineKm } from './geo';
+import { findExactCityQuads, haversineKm } from './geo';
 import { synthesizeMixedForensicWav } from './stego/audioWav';
 import { buildPng, drawBitmapText } from './stego/imagePng';
 
@@ -74,6 +74,19 @@ const EU_AM_CITY_POOL: CityRecord[] = WORLD_CITIES.filter(
   (c) => (c.region === 'eu' || c.region === 'am') && /^[А-ЯЁа-яё\- ]+$/.test(c.nameRu),
 );
 
+let cachedQuads: ReturnType<typeof findExactCityQuads<CityRecord>> | null = null;
+function getExactQuads() {
+  if (!cachedQuads) {
+    const euPool = EU_AM_CITY_POOL.filter((c) => c.region === 'eu');
+    const amPool = EU_AM_CITY_POOL.filter((c) => c.region === 'am');
+    cachedQuads = [
+      ...findExactCityQuads(euPool, { maxErrKm: 8, minNeighborKm: 120, maxLegKm: 4200, minCrossingDeg: 35, limitPerHub: 2 }),
+      ...findExactCityQuads(amPool, { maxErrKm: 8, minNeighborKm: 120, maxLegKm: 4500, minCrossingDeg: 35, limitPerHub: 2 }),
+    ];
+  }
+  return cachedQuads;
+}
+
 const CIPHER_POOL = [
   { id: 'caesar', encode: (t: string, rand: () => number) => {
     const s = 3 + Math.floor(rand() * 19);
@@ -114,9 +127,12 @@ export async function generateProceduralCase(
   const rand = mulberry32(hashSeed(`${seed}:d${depth}`));
   const iterations = options?.iterations ?? 120_000;
 
-  const cityA = pick(EU_AM_CITY_POOL, rand);
-  let cityB = pick(EU_AM_CITY_POOL, rand);
+  const exactQuads = getExactQuads();
+  const quad = exactQuads.length > 0 ? pick(exactQuads, rand) : null;
+  const cityA = quad ? quad.a1 : pick(EU_AM_CITY_POOL, rand);
+  let cityB = quad ? quad.a2 : pick(EU_AM_CITY_POOL, rand);
   while (cityB.id === cityA.id) cityB = pick(EU_AM_CITY_POOL, rand);
+  const targetCity = quad ? quad.hub : cityB;
   const distKm = Math.round(haversineKm(cityA, cityB));
 
   const codeWord = pick(CODE_WORDS, rand);
@@ -144,7 +160,9 @@ export async function generateProceduralCase(
       kind: 'note',
       body: [
         `СИД: ${seed}`,
-        `МАРШРУТ: ${cityA.nameRu} -> ${cityB.nameRu}`,
+        quad
+          ? `ЛИНИЯ 1: ${quad.a1.nameRu} -> ${quad.a2.nameRu}\nЛИНИЯ 2: ${quad.b1.nameRu} -> ${quad.b2.nameRu}`
+          : `МАРШРУТ: ${cityA.nameRu} -> ${cityB.nameRu}`,
         `ДИСТАНЦИЯ: ${distKm} км`,
         '',
         depth === 2 ? layerEnc.text : runCipher('vigenere', codeWord, 'encode', { key: vigKey, alpha: 'ru33' }),
@@ -245,7 +263,7 @@ export async function generateProceduralCase(
       '',
       `1) Код из сводки (Виженер, ключ: ${vigKey}).`,
       `2) Координата Индекса (гекс за IEND -> hex -> reverse; слот ${depth >= 6 ? 'в WAV DTMF' : `${babelAddr.wall}/${babelAddr.shelf}/${babelAddr.volume}/${babelAddr.page}`}).`,
-      `3) IATA пункта назначения (${cityB.nameRu}).`,
+      quad ? '3) IATA города в точке пересечения двух линий.' : `3) IATA пункта назначения (${targetCity.nameRu}).`,
     ].join('\n');
 
     sealedNodes.push({
@@ -280,16 +298,16 @@ export async function generateProceduralCase(
   const fields =
     depth === 2
       ? [
-          { id: 'f1', label: 'IATA пункта Б', placeholder: '3 буквы' },
+          { id: 'f1', label: quad ? 'IATA пересечения' : 'IATA пункта Б', placeholder: '3 буквы' },
           { id: 'f2', label: 'Расшифрованное слово', placeholder: 'Слово' },
         ]
       : [
-          { id: 'f1', label: 'IATA пункта Б', placeholder: '3 буквы' },
+          { id: 'f1', label: quad ? 'IATA пересечения' : 'IATA пункта Б', placeholder: '3 буквы' },
           { id: 'f2', label: 'Строка Индекса', placeholder: 'Фраза со страницы' },
           { id: 'f3', label: 'Кодовое слово', placeholder: 'Слово' },
         ];
 
-  const tuple = depth === 2 ? [cityB.iata, codeWord] : [cityB.iata, babelPhrase, codeWord];
+  const tuple = depth === 2 ? [targetCity.iata, codeWord] : [targetCity.iata, babelPhrase, codeWord];
   const epilogue = [
     'ПРОТОКОЛ ПРИНЯТ.',
     `Сид: ${seed} (глубина ${depth}).`,

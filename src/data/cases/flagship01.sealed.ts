@@ -3,9 +3,9 @@ import type { InvestigationCase } from '../../core/caseTypes';
 // Cryptographically sealed bundle: answers and hidden layers are stored strictly
 // as salted PBKDF2-SHA256 hashes and AES-256-GCM ciphertexts.
 export const FLAGSHIP_CASE_01: InvestigationCase = {
-  "id": "flagship-01-eu",
+  "id": "flagship-01-eu-v2",
   "title": "Дело №01: Ночной индекс",
-  "seed": "EU-AM-01",
+  "seed": "EU-AM-02",
   "summary": "Все исходные материалы и протокол сдачи открыты сразу.",
   "artifacts": [
     {
@@ -13,7 +13,7 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
       "title": "Записка",
       "subtitle": "Без подписи",
       "kind": "note",
-      "body": "19.12  02:14\n\nАмстердам - Вена\nГамбург - Цюрих\n\nВена\nОсло\nЛиссабон\nНеаполь\nАмстердам"
+      "body": "19.12  02:14\n\nАмстердам - Харьков\nБрно - Вильнюс\n\nВена\nОсло\nЛиссабон\nНеаполь\nАмстердам"
     },
     {
       "id": "doc-receipt",
@@ -21,7 +21,7 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
       "subtitle": "77-14",
       "kind": "receipt",
       "mono": true,
-      "body": "НОЧНОЙ КУРЬЕР / 77-14\n19.12  02:41\nMJ2WUY3OGI4S453YNVXA====\nДУГА: 935 км"
+      "body": "НОЧНОЙ КУРЬЕР / 77-14\n19.12  02:41\nMJ2WUY3OGI4S453YNVXA====\nДУГА: 2182 км"
     },
     {
       "id": "doc-log",
@@ -65,14 +65,14 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
       "kind": "locked",
       "body": "Зашифрованный контейнер.",
       "lockHash": {
-        "salt": "9e0DHb3PpgEq+P7DCB7YMQ==",
-        "hash": "B2pT08f6KN/cdF9oUctF6sA8LSbynjL6kIDpdcobhuc=",
+        "salt": "wXSeAinPZj7tVeTMEZH1SA==",
+        "hash": "QPBBwaIyDD7pWcGNxta+KcRjZmHZ/a3kgWxygUVnjOQ=",
         "iterations": 120000
       },
       "sealedContent": {
-        "salt": "zeYEG0CYANTmDhwlEtp75A==",
-        "iv": "4mlZScq7PRbeu5/g",
-        "ct": "RGRb202A9LwiLJCKR3sx7urQO2mro7//MtB+KbF3gksJLE1FkNwZ5WeGxZoRiKM/s2Six5QQFHbvqAsTNSBruCIQZLoc6vGOH7SQPLKbp5VthJAoEJ/YFE/FQg81/AMsiipWm6WDtt1X4Mz1UHc2OQUSyPQD4e9gqpKyxWHRZ9FuM0degz8bUNAOz+FNK3v2+mL1C/8msoshHx/HxBIOM2Ex7Q4HlKaK9opPDtQU38a8yz1wiz0DVi0oI2nHuTEj",
+        "salt": "XPGdhR0snSPtiXUUo7t7Hg==",
+        "iv": "GNt3T7a511Pbz8e4",
+        "ct": "o9pvfgb9M63YbHCmmYSaAnQJqui8SckUlHv2yFwn4TSt+EB2VciXV4tsE46pWlwg9h/JWrUmPtaxTBlGyl78T4t3WSKoYpsKRNITnL+/Lyw0x8vxUsUR6clqCF/HyvvEaD8RcwocM4G5Pyzub08XaW1Fd1FLfDYN/mducIgKnbdl98y6mhX1rxYyQOV+wp4jYKxvj5v6+CEq5qTopmVpXIEZyM/0YFg3j3wKuD+3FMOrkghTCMka7qu7dVnd8ruH",
         "iterations": 120000
       }
     }
@@ -80,39 +80,39 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
   "sealedNodes": [
     {
       "addressHash": {
-        "salt": "sGk5StccOCvgLrEdCer0rA==",
-        "hash": "hMUjCNyc7YZ512P6yGImBWjyMIOJQVWewtvJOyWhV3g=",
+        "salt": "MRPPcvY0K05FCcibKbWopw==",
+        "hash": "OF1GRANKkMcU002HFDVrk7sQPj27drrHdAe34ZrwJyA=",
         "iterations": 120000
       },
       "requiresKey": true,
       "keyHash": {
-        "salt": "6Xr6ZN/QFgIcVCeaBrqVNg==",
-        "hash": "qymCV5crlsziX0lWOCQdzfxNfcXz3huXHnRd9FeVH38=",
+        "salt": "FM4AsZ4rChaSWs1QgPFQtg==",
+        "hash": "kP3bNRjX25ftgaS1mNYK6jpNWCIreUrDLbLTToP9nH4=",
         "iterations": 120000
       },
       "sealedResponse": {
-        "salt": "OB9bL6gwmiCUnIHOGq1Bkg==",
-        "iv": "a8jnml+jSEBK+3c7",
-        "ct": "niHuVPeB0YWg2gs4XTbHqTc7Iz8OuD1KtN9av+QJLHIPuyqqvmXzJZtpVjORNS70oA7uNvoSP47usyfmZzu8rEinE24d3Huaxw1ms7iBzCtNakK5ieN+Xq75eQCoifbDzAjR+Y9PrbsvXB80lEcSnQL4WYmutbFoy/1j+mh06aSUc4rvh9srwscGG7EnpXgFicFuWpewC38Lqqs1neL0YniM1llkRBqynyrSFGC36Cr1Kcww8FMWbnp40J1NdS5RpB9X0R94SBmqEptbxNB0p/NmQVUQdAP71gmpp6Hf2sTYcMS2yVbs15VAVjUA6FXu/F7HwohabG7y01zEA0o99VUViL/sC0qkGVVKPwLC6WkEyGi/g+PJ2hzSpnCTVPl0hJGLGuh9bc/nl21TzekvDRdg/VV4kvI401PBW8/7ia9lIVwq0UEJQce5Cko=",
+        "salt": "LCpTn9E67ki3vqs+l/09/g==",
+        "iv": "sAPn+wCOyya3YGPo",
+        "ct": "cE21sZFq/ww9og+PBgKlZKPVls1Nomz0YvNH+3v4o1qVdCidb0lIpunirRfbKJsLkrYhFGU3YpPu1Yyf06PQ/8yXvbzqFVhWou3kRvHmVU2d4/8rw2N/GvACMn2W2vEszy3rm0+yFu6jXw0nCNZ9LXGhz/DgVqBq3NHq8ffqkBzlUc1R6pN+Z3rGLSy0G8HH4qlmnP+E7BPGh/jXEg/74vdQBDvKTB7UdAZ+kY+N+nNHdtPjM6L6VBGzal5FO6tJsC1xNJ9/MPA0OmJZANDRcYiJR5Qm7Zu2IvlKmKOG7I2a9pTBaVmYBIBpAquHugAKCoKsSyAm7PxAjzI9oPgtANPqeNIsSo/SK5k2fr9k/swa11TniZbqVWd+CKBaTZpgN/2mjKeWuySIVZHGQwFflcFc0bAc+Dx3s2yiVldHfYyVD3FghEHF9XHVTCc=",
         "iterations": 120000
       }
     },
     {
       "addressHash": {
-        "salt": "eAluRMjT+mmCPjfjOWgLDA==",
-        "hash": "hvuqPpS4Tc1RWsqd823n8oA354dHpRl5VX3YPeZmGLY=",
+        "salt": "sM65XQoNlgjNHMbjSKwEew==",
+        "hash": "/CxdI9E3FVZSFc7n4FBmQYcllqOW0CTbJ0l0FtkDwoo=",
         "iterations": 120000
       },
       "requiresKey": true,
       "keyHash": {
-        "salt": "RbEZwCMJx4Xc/rkecHb6WQ==",
-        "hash": "+QIU1A04Hv5FbLnr9vICsL0qrJKZDjdjFjVOpFL28jo=",
+        "salt": "p/nDluRmmFa1mVB085E/jQ==",
+        "hash": "O4nT4E1dIGkGUPbB1wbTExUucMoYkyQmx5RTX35s+hs=",
         "iterations": 120000
       },
       "sealedResponse": {
-        "salt": "pm4TIPLwSJgrHkWI28W1Hg==",
-        "iv": "OY0YMmZoZqT3fIvm",
-        "ct": "SpMtNNHHL0qgFeLX+X1NRjSOhADsTyVYA+8ntj9l3cQ+D9DuD/71iCXKS6atfiTkkuzn27gaa7S3pEDgfE8LE6AgynRJX+jZqxpmzQGkuRyk1P+KsNq6wcF0O+WZTKvnCz1SOo66b5VRY3XEXO2v0SsoQmhEERWu/+130w/oSUc6TPxhXPQhn5B5OC5XWEyLgwCgqxDV63fAUbzmYE8qt0QpujlTlWRXN20aKxdAKkKzFM2C/X/wvlFd4MCfnm8SOgd7dUr7KfZCiqizOBi3BNbwa7tEGerMqKAY1qWTEggaCw66j0ikZ8S2N6vIa2xd/VljFVwkppNZfVBlbWeBWzpuFeMnimGJ/KHk2ildHAB3WIr5s0mQWdlzqaloZkYVRi2zFzLKSOFXDRVd9J+/NONgAo0GM9tSR5gHFrtUopeSCG4FHrEbvChq3UnNwwgMCeLYuWIjqdybBjpMLd3BFMh2aXsKC8e3m+g4RI9KuOJ7M4bf",
+        "salt": "HeukeQZqfkNHOsgd8ga3iw==",
+        "iv": "5WNJah6mSda32GtD",
+        "ct": "0/2YzrH6pbpOGhdzQRAnQDtFrMyr9ujI1TDpYrgQlCeNFrL7eGgco6D4jqxMo2h4m51wqw79mUDnYnm5p6Bqkv47W253HZ6JTI22cNQPnFq6BoPkiDcCiFD7RBltQqBhxKqdy6rjDYHQ/kDfcg0qcr+4wv2GyFDoz+TcZBqfRp4miJr3tspjc7pFJS9Fw7Mmu6lemBD0EV5Z998Xiz5+pdWgmTkQ92A3/tIZN3RPCFcPlp10FTADz4+dnti6Y5Rzc+i/tAU0o4ofzMwE3N8ZNs4SLnZsERj+ERM9PMvfmkpIFm30pOCg3C3gio/kbk50Vu8Brsr5HBAhgKjxbENKm9+cS/KsE/hwvaa0iK9ddQs8COqjkKUgCNj973RWDddIh4D/5rA2Fq+vjShA5rk4VjTByDRF+MuWwq85ZxdIKmRuechkC43iqyLK0YHnnKlm/gxG+y6wngd2Q9E3Zl1mwBKc0HjngnayVbP9U3yAptlaeHba",
         "iterations": 120000
       }
     }
@@ -136,14 +136,14 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
       }
     ],
     "tupleHash": {
-      "salt": "9yyKQtqYKtu3WpsNg8EKrA==",
-      "hash": "G2I/2UT6PCXGihW5tCfkIeTANLr1v1WRq/6yxUG60UE=",
+      "salt": "loCh9vTQpy/keTshv75EDQ==",
+      "hash": "Edpl9EBkv2T0fwZaSDVqQqUm2wiDuyplfXm2MmkJm6U=",
       "iterations": 120000
     },
     "sealedEpilogue": {
-      "salt": "LcSqZI0V6SRKFWok6v19dg==",
-      "iv": "HMz4SnpAP2kZf0JB",
-      "ct": "HGS5/TVAYKRjG8oWmchqOBZAprcqQEVRH+CdoaqFt5E39nODUo3k2pgGbPmyq+z2jAe+fnGTXRnZBrDFR5Bbp4/Feq2Kx0bU9SoMjmMa5Z3WxVH5gAUFNd9wvt5yWqeXJJ+9PYr6eW23ATRIm31hmaSemSixtCHeLh9MZhFgqFqh7Ip0ZapNtcLBApNeYcKWrUpW++TnNNa4EZCQx4Bs3fglxFItYwvmg/3MAB/YcPdp97w7cizceyogT9TDRDtVlhfDccm0BbbO7/+iKQbwamw5UucidFXbSQz4JDKMrgw/ZlHEqVcUL/Rw39D8Gv+OFBhcDD0GjiiGNuFF4BUYhOLBLlMfQaXzPrdfiQzwl4nwraIETiXdDDJWnAhMqnDkwSWC/GF3GZDJRn8kNG9Pe5tBlm871nCZkW70kXBR8l3hzIm0LuqlL/EUJ/Km+3g/m3ECB3icDBltmAI7Pn0ULyKqp1KcJ/PS/YOf4NnycFqH8q3H+YXBg3Eob1Xnpq+GHb5MCapeG3RsrBlC1GNpBSlmV0o6w0zBlerRcfb5+H4K0zhkvbfv0Gy4lH47iAngUyGsEcDQUguu4CWU/4Rr9QR/UKk2/mAiQsZ0g50oVsvMInBkd6rV5SsFIB3XIWYo/r25JBWcew2g4zHzdxGfVogyWmSYgk8+kb6u/O0fsz0FNpgo4xO0BpGDP6z845JRrk8=",
+      "salt": "YuuLmkkjSSqTHTSXxFiu8g==",
+      "iv": "KYuDf3TPFZGqvSDo",
+      "ct": "WIIxaEXBV5nihwRg27PYP98nipZP25cPq9KPKt/oXROblkIi4pKJdZftmuVktOmVepfeVPZtqh0F/urJZGjMt+wlHrg3jJtlZW0eUUoq6oInhMWoaH2y1F0hzhogebA2vmuiRqvF+cMPIwwX1zPzmTrLysLXNTaSIVaIPgQjhEh4cYpSOUns6feP1FVohAbCJZGQ5spbVrmsanLncuwVoAba5WA8Ke0cI76BK0JTtsIt8NJ8QPDbdZVdq62XSc0PyNIYNTWA5CdlyixP6pAHlx4U0zCduhyjwG1N3LZvg6nTmw1lmQH/+3ekNeBm7z9aVIF8Z0bI9NeQhHukvsB6HcbMmMPLsPIlKc8wn5PVxywgRxiPWU2fFouwIZsnUILPUMtSsIFj4Y30t0YAv1T5cCkqiI1pidGIVcClbDRl9Lyz52n5IiKRIWovSYxMyalQhiQAjPUb4U6VTFG84b1wJHbazRlck4SJoTc/PBrNNJAOARa4+AsyOL2Tyg+hx4N145/v9oz7CExHvEsCCcTltgPksHinuH/m1mIlxPdSFYs30H4GPt9t0DQ+Df27i1OvmCVvYO3O6MWA6Jt8ohGAWjnLSd9cjRAImd7ewsMG2BbXJMsLlYMPgIt2w0jxzwpxHDN0MshB5g2s1y8y0UzpVwAaMkLWiQhLEZ8xAAZesrizlNEurNKjD+XDXpwLa+50XPU=",
       "iterations": 120000
     }
   }
