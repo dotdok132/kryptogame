@@ -1,0 +1,19 @@
+{
+  "name": "Чёрный индекс",
+  "short_name": "Индекс",
+  "description": "Криптографическое расследование и форензик-лаборатория",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090B0D",
+  "theme_color": "#090B0D",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

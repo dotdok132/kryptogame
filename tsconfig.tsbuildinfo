@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/Notebook.tsx","./src/components/TopBar.tsx","./src/i18n/index.ts","./src/i18n/ru.ts","./src/i18n/types.ts","./src/state/useInvestigationStore.ts"],"version":"5.9.3"}

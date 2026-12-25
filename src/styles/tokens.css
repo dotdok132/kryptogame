@@ -1,0 +1,43 @@
+:root {
+  color-scheme: dark;
+
+  --bg-ground: #090b0d;
+  --bg-surface: #111418;
+  --bg-elevated: #181c21;
+  --bg-paper: #15171a;
+  --bg-hover: #1e2329;
+
+  --border: #232830;
+  --border-strong: #343b46;
+
+  --text-primary: #e6e2d8;
+  --text-secondary: #9ba1a8;
+  --text-muted: #828991;
+  --text-inverse: #090b0d;
+
+  --accent: #b8382c;
+  --accent-hover: #cf4336;
+  --accent-subtle: rgba(184, 56, 44, 0.14);
+
+  --mark-amber: rgba(200, 155, 60, 0.28);
+  --mark-crimson: rgba(184, 56, 44, 0.30);
+  --mark-slate: rgba(120, 148, 170, 0.26);
+
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* 3-step body scale (+ dense 13px step strictly for hex/frequency tables) */
+  --text-dense: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-body: 1rem;
+  --text-heading: 1.25rem;
+
+  --radius: 2px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-norm: 200ms;
+
+  --topbar-height: 52px;
+  --tabbar-height: 44px;
+}
