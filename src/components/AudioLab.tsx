@@ -107,7 +107,7 @@ export function AudioLab({
       const col = spectrogram.cols[colIdx];
       for (let y = 0; y < height; y++) {
         const binIdx = Math.min(bins - 1, Math.floor(((height - 1 - y) / height) * bins));
-        const norm = Math.log1p((col[binIdx] / maxVal) * 28) / Math.log1p(28);
+        const norm = Math.log1p((col[binIdx] / maxVal) * 42) / Math.log1p(42);
         const v = Math.max(0, Math.min(1, norm));
         const off = (y * width + x) * 4;
         if (palette === 'mono') {

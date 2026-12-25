@@ -246,11 +246,17 @@ export function App() {
                 : undefined
             }
           >
-            {rightTab === 'cipher' && (
+            <div style={{ display: rightTab === 'cipher' ? 'block' : 'none' }}>
               <CipherLab initialText={cipherSeedText} onSendToNotebook={store.addNote} />
-            )}
+            </div>
 
-            {rightTab === 'map' && (
+            <div
+              style={{
+                display: rightTab === 'map' ? 'flex' : 'none',
+                flexDirection: 'column',
+                height: '100%',
+              }}
+            >
               <WorldMap
                 pins={store.progress.mapPins}
                 lines={store.progress.mapLines}
@@ -261,11 +267,13 @@ export function App() {
                 onSendToCipher={handleSendToCipher}
                 onSendToNotebook={store.addNote}
               />
-            )}
+            </div>
 
-            {rightTab === 'babel' && <BabelLab onSendToNotebook={store.addNote} />}
+            <div style={{ display: rightTab === 'babel' ? 'block' : 'none' }}>
+              <BabelLab onSendToNotebook={store.addNote} />
+            </div>
 
-            {rightTab === 'image' && (
+            <div style={{ display: rightTab === 'image' ? 'block' : 'none' }}>
               <ImageLab
                 artifacts={imageArtifacts}
                 activeArtifactId={activeImageId}
@@ -273,9 +281,9 @@ export function App() {
                 onSendToCipher={handleSendToCipher}
                 onSendToNotebook={store.addNote}
               />
-            )}
+            </div>
 
-            {rightTab === 'audio' && (
+            <div style={{ display: rightTab === 'audio' ? 'block' : 'none' }}>
               <AudioLab
                 artifacts={audioArtifacts}
                 activeArtifactId={activeAudioId}
@@ -283,16 +291,25 @@ export function App() {
                 onSendToCipher={handleSendToCipher}
                 onSendToNotebook={store.addNote}
               />
-            )}
+            </div>
 
-            {rightTab === 'terminal' && (
+            <div
+              style={{
+                display: rightTab === 'terminal' ? 'flex' : 'none',
+                flexDirection: 'column',
+                height: '100%',
+              }}
+            >
               <TerminalLab
                 sealedNodes={activeCase.sealedNodes}
                 artifacts={activeCase.artifacts}
+                entries={store.progress.terminalLog}
+                onAppend={store.appendTerminalEntries}
+                onClear={store.clearTerminalLog}
                 onUnlockArtifact={store.unlockArtifact}
                 onSendToNotebook={store.addNote}
               />
-            )}
+            </div>
           </div>
         </section>
       </main>

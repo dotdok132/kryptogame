@@ -177,7 +177,7 @@ export const STEGO_AND_MATH_CIPHERS: CipherDef[] = [
     category: 'stego',
     supportsEncode: false,
     params: [
-      { key: 'reference', label: 'Текст-ключ (книга / отрывок)', type: 'text', defaultValue: '', placeholder: 'Вставьте текст-книгу' },
+      { key: 'reference', label: 'Текст-ключ (книга / отрывок)', type: 'textarea', defaultValue: '', placeholder: 'Вставьте текст-книгу' },
       {
         key: 'format',
         label: 'Формат координат',

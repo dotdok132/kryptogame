@@ -9,7 +9,7 @@ export type CipherCategory =
 export interface CipherParamDef {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'select';
+  type: 'text' | 'textarea' | 'number' | 'select';
   defaultValue: string;
   options?: { value: string; label: string }[];
   placeholder?: string;

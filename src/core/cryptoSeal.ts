@@ -8,7 +8,9 @@ export function normalizeAnswer(input: string): string {
     .trim()
     .toLowerCase()
     .replaceAll('ё', 'е')
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .replace(/[.,!?;:]+$/g, '')
+    .trim();
 }
 
 function bytesToBase64(bytes: Uint8Array): string {

@@ -3,9 +3,9 @@ import type { InvestigationCase } from '../../core/caseTypes';
 // Cryptographically sealed bundle: answers and hidden layers are stored strictly
 // as salted PBKDF2-SHA256 hashes and AES-256-GCM ciphertexts.
 export const FLAGSHIP_CASE_01: InvestigationCase = {
-  "id": "flagship-01-eu-v2",
+  "id": "flagship-01-eu-v3",
   "title": "Дело №01: Ночной индекс",
-  "seed": "EU-AM-02",
+  "seed": "EU-AM-03",
   "summary": "Все исходные материалы и протокол сдачи открыты сразу.",
   "artifacts": [
     {
@@ -65,14 +65,14 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
       "kind": "locked",
       "body": "Зашифрованный контейнер.",
       "lockHash": {
-        "salt": "wXSeAinPZj7tVeTMEZH1SA==",
-        "hash": "QPBBwaIyDD7pWcGNxta+KcRjZmHZ/a3kgWxygUVnjOQ=",
+        "salt": "0FRgID8bIHLiYrYHedgb1A==",
+        "hash": "hwRm23o0sLx/9PZ/wryppZdOMTNFuXDlyu6s+duNUIM=",
         "iterations": 120000
       },
       "sealedContent": {
-        "salt": "XPGdhR0snSPtiXUUo7t7Hg==",
-        "iv": "GNt3T7a511Pbz8e4",
-        "ct": "o9pvfgb9M63YbHCmmYSaAnQJqui8SckUlHv2yFwn4TSt+EB2VciXV4tsE46pWlwg9h/JWrUmPtaxTBlGyl78T4t3WSKoYpsKRNITnL+/Lyw0x8vxUsUR6clqCF/HyvvEaD8RcwocM4G5Pyzub08XaW1Fd1FLfDYN/mducIgKnbdl98y6mhX1rxYyQOV+wp4jYKxvj5v6+CEq5qTopmVpXIEZyM/0YFg3j3wKuD+3FMOrkghTCMka7qu7dVnd8ruH",
+        "salt": "RUzHtv0DAVF1rh+D8ok3sw==",
+        "iv": "2/Z0ErUHCi9LwxqO",
+        "ct": "MiWiCSY/pGya4yU4UpUG5oST+7uIgXbCo/rWR+hY88+G2pqE8bbvnPqxlmfbo7jN8X7WAmVom8wGqBfVzM1+MVuWjXlNfV28d1MEBEK3uwshuIg8TcvtkMLEM6jSrUOWucyafecxj6z8HX+3+m6lYZsY57FulLs+O+IFHj2xw9b1gb5/rkCmCcjIRZi7bsk0aezp6ismdD1E0KoDZS/Xglf3d7m3zEPAfaTy1wC2uzP6w+uKoWMv2sNbLdrAgMUL",
         "iterations": 120000
       }
     }
@@ -80,39 +80,39 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
   "sealedNodes": [
     {
       "addressHash": {
-        "salt": "MRPPcvY0K05FCcibKbWopw==",
-        "hash": "OF1GRANKkMcU002HFDVrk7sQPj27drrHdAe34ZrwJyA=",
+        "salt": "JY5EYrMk7LhTyvpLRhoUPg==",
+        "hash": "iOc4EIvOGw7rmRAqdfRaGWtjqfsNMbX2OI/fDewZS6s=",
         "iterations": 120000
       },
       "requiresKey": true,
       "keyHash": {
-        "salt": "FM4AsZ4rChaSWs1QgPFQtg==",
-        "hash": "kP3bNRjX25ftgaS1mNYK6jpNWCIreUrDLbLTToP9nH4=",
+        "salt": "gZ+3zNiESfCpZdz66Ra6qw==",
+        "hash": "GjKMxlYjTzoaCGz6+OyIrCKSDMkKyn0NhgMDCwaf8aA=",
         "iterations": 120000
       },
       "sealedResponse": {
-        "salt": "LCpTn9E67ki3vqs+l/09/g==",
-        "iv": "sAPn+wCOyya3YGPo",
-        "ct": "cE21sZFq/ww9og+PBgKlZKPVls1Nomz0YvNH+3v4o1qVdCidb0lIpunirRfbKJsLkrYhFGU3YpPu1Yyf06PQ/8yXvbzqFVhWou3kRvHmVU2d4/8rw2N/GvACMn2W2vEszy3rm0+yFu6jXw0nCNZ9LXGhz/DgVqBq3NHq8ffqkBzlUc1R6pN+Z3rGLSy0G8HH4qlmnP+E7BPGh/jXEg/74vdQBDvKTB7UdAZ+kY+N+nNHdtPjM6L6VBGzal5FO6tJsC1xNJ9/MPA0OmJZANDRcYiJR5Qm7Zu2IvlKmKOG7I2a9pTBaVmYBIBpAquHugAKCoKsSyAm7PxAjzI9oPgtANPqeNIsSo/SK5k2fr9k/swa11TniZbqVWd+CKBaTZpgN/2mjKeWuySIVZHGQwFflcFc0bAc+Dx3s2yiVldHfYyVD3FghEHF9XHVTCc=",
+        "salt": "f3vYVm0ymr/t76k4chXtlg==",
+        "iv": "2lg1lxhX4LSTxPcl",
+        "ct": "shM+CpDn6c2wc+KSHyIS3UBm5RS1q3XEFDyQJajcJ+jzmaxGddyD7cgwLZ1Mtuw/NxT4t7CnLGLO2pzkQaqgDA/zlHOuY39Vq5dy7HvMxvLIqaYbKHWtGJ5ru3BD2VqUFaWDMCV7/e2BcRaKqtTFzJWw8y+Hhr9Y6Ic7UqSWNsD4l0q3No0IxbgPOa+hLw0I43TSzyCBO+1O2hb9EljBvODpOUn1EaPWDtWANpeZW5rgKY7KPQuagkNlUYvzKQh54ZSIOctztbS2Og2YDjyZbcGNhNlmQBJtlxp/JeEUb0h715luwcVpLJVRtyVW/72rNyaN4hdyiYHdwc9EgXEA3W5x4EQuHZyJvLVrw+slS+CWeBgjkVZW5LcmzIiRDH14uAxNOtIjIK8ZnhH5+Ca1sTsSU0OfpU6eLc2dxBcF7GOIfSLDsfOvo0MdEN0=",
         "iterations": 120000
       }
     },
     {
       "addressHash": {
-        "salt": "sM65XQoNlgjNHMbjSKwEew==",
-        "hash": "/CxdI9E3FVZSFc7n4FBmQYcllqOW0CTbJ0l0FtkDwoo=",
+        "salt": "ui4O8w7McopQvn2nMokC0w==",
+        "hash": "01xURanDdkWIATZifKtP3HFghHVdM/JH6dwZxI4r9as=",
         "iterations": 120000
       },
       "requiresKey": true,
       "keyHash": {
-        "salt": "p/nDluRmmFa1mVB085E/jQ==",
-        "hash": "O4nT4E1dIGkGUPbB1wbTExUucMoYkyQmx5RTX35s+hs=",
+        "salt": "T2J+9SK+4L1uowSpAGSnuA==",
+        "hash": "sdpVRkmnKNdXqqz8A6FUnU2VG2r1etD6DEcSWusy8OQ=",
         "iterations": 120000
       },
       "sealedResponse": {
-        "salt": "HeukeQZqfkNHOsgd8ga3iw==",
-        "iv": "5WNJah6mSda32GtD",
-        "ct": "0/2YzrH6pbpOGhdzQRAnQDtFrMyr9ujI1TDpYrgQlCeNFrL7eGgco6D4jqxMo2h4m51wqw79mUDnYnm5p6Bqkv47W253HZ6JTI22cNQPnFq6BoPkiDcCiFD7RBltQqBhxKqdy6rjDYHQ/kDfcg0qcr+4wv2GyFDoz+TcZBqfRp4miJr3tspjc7pFJS9Fw7Mmu6lemBD0EV5Z998Xiz5+pdWgmTkQ92A3/tIZN3RPCFcPlp10FTADz4+dnti6Y5Rzc+i/tAU0o4ofzMwE3N8ZNs4SLnZsERj+ERM9PMvfmkpIFm30pOCg3C3gio/kbk50Vu8Brsr5HBAhgKjxbENKm9+cS/KsE/hwvaa0iK9ddQs8COqjkKUgCNj973RWDddIh4D/5rA2Fq+vjShA5rk4VjTByDRF+MuWwq85ZxdIKmRuechkC43iqyLK0YHnnKlm/gxG+y6wngd2Q9E3Zl1mwBKc0HjngnayVbP9U3yAptlaeHba",
+        "salt": "hAamxZRAgN8iooKcKu1zAA==",
+        "iv": "Wh1+DdWrNpsX4sIm",
+        "ct": "UzuLOQdOi1MAuTw3omQajho5Ax+Ozd7Pt0c1iPVxSMCsNbsfza2mtUY6YCZJQxeusFeZUGtZn4v+mqnilRF2aEAScp3wOVe8d3KxLS3dloeT3J98mIfJXKzRgDlFCfaqG4rV67kmgmkc7tNvMJjMMcG9ukPnhqQayvNEUDR8K2HcVDu4OcDcunJC+VBPX/Pt1VUsBUcpTx5DaTmuuD0TPIbdUFeSVK5pV113T1MSifrK9n00VPiyo94CvsGOQ8uix4U7lhzJRA6oyqSbhywwG+qrk4K6ufbhdahGpHP54ziSKByGKS+F5xL02lpm5RaoBsXERGsBxZ4aYrdMyHJ7Inyfv/H4y4gzd6M2Mog8zZRFvHGleewWqTw2oJTLEbhvU7cw5+e2HI0g7PG4qNZ+0FV9j1qOyhdZKu4b3YT7ThUH8PGj8zXLz8t5jDfi9EoqwCcLBmrOnI9eUIBFtH7dQQVDYI8mT1ryyA2JyCEBc+f0zzqa",
         "iterations": 120000
       }
     }
@@ -136,14 +136,14 @@ export const FLAGSHIP_CASE_01: InvestigationCase = {
       }
     ],
     "tupleHash": {
-      "salt": "loCh9vTQpy/keTshv75EDQ==",
-      "hash": "Edpl9EBkv2T0fwZaSDVqQqUm2wiDuyplfXm2MmkJm6U=",
+      "salt": "SP0t3Zc3e/n28vgL3BZE4w==",
+      "hash": "dRA+cfqinqe2Zg4kNXUR7NV0D7EBYcxsxusyWo2eHpk=",
       "iterations": 120000
     },
     "sealedEpilogue": {
-      "salt": "YuuLmkkjSSqTHTSXxFiu8g==",
-      "iv": "KYuDf3TPFZGqvSDo",
-      "ct": "WIIxaEXBV5nihwRg27PYP98nipZP25cPq9KPKt/oXROblkIi4pKJdZftmuVktOmVepfeVPZtqh0F/urJZGjMt+wlHrg3jJtlZW0eUUoq6oInhMWoaH2y1F0hzhogebA2vmuiRqvF+cMPIwwX1zPzmTrLysLXNTaSIVaIPgQjhEh4cYpSOUns6feP1FVohAbCJZGQ5spbVrmsanLncuwVoAba5WA8Ke0cI76BK0JTtsIt8NJ8QPDbdZVdq62XSc0PyNIYNTWA5CdlyixP6pAHlx4U0zCduhyjwG1N3LZvg6nTmw1lmQH/+3ekNeBm7z9aVIF8Z0bI9NeQhHukvsB6HcbMmMPLsPIlKc8wn5PVxywgRxiPWU2fFouwIZsnUILPUMtSsIFj4Y30t0YAv1T5cCkqiI1pidGIVcClbDRl9Lyz52n5IiKRIWovSYxMyalQhiQAjPUb4U6VTFG84b1wJHbazRlck4SJoTc/PBrNNJAOARa4+AsyOL2Tyg+hx4N145/v9oz7CExHvEsCCcTltgPksHinuH/m1mIlxPdSFYs30H4GPt9t0DQ+Df27i1OvmCVvYO3O6MWA6Jt8ohGAWjnLSd9cjRAImd7ewsMG2BbXJMsLlYMPgIt2w0jxzwpxHDN0MshB5g2s1y8y0UzpVwAaMkLWiQhLEZ8xAAZesrizlNEurNKjD+XDXpwLa+50XPU=",
+      "salt": "YJt3pDY9t8EAt2LClwlDQA==",
+      "iv": "C+Sjzxqia/rCYIYL",
+      "ct": "xRNaL6iGFi2ZYmwQpjrRVU9rM1JLarZ5NPE0UGo354WOMFt0pREl5TTIcuibrvPIVvY8l97DRIEclF/82ZuXk+ixfNMRoi6t3D4yq58uLUat4AFekZDv8lFDLO4Tb/73Yh5oEnvArLNKsGMnJHdCztjphKyljLgCFp/v1G1J+c+SPBCr2aaLDgV1By1N52ilMhLy/N6+XBa2904HzpATjAfhs7+vusBjiGWOZdhFfVS+etuOH/Dp5OLDN7kx69oMdFUHaYgr6bwLTevayK/yHFGjyqyUBV3VOrmwku59jpCwVuoab5gZ5lN2slX0+7JbjA75Mlq+ktGWKTsYZO2mZJM3zD9NHdmZ8ouiz+eftqBZMppb+HVg8T0tWRdGCkO5t6rRsXyBOzl49jbCejdYbfgGZ2/1kpuTcqCI5jihFgcjKo/eJsUWNyAQADK8t74DdlHHH2go3KtclEQbaP7uBSvzmOFQW6AvVSrpjLB4F6Q5EVSRG2F+tEOPPzLuRPc2ByDmveQxcz4fDNJK0wETdN+W4aLWUW26k5UsIvAQGsQ6tewOVn9yOhe2twox+eUc7edevbgo0h3txmA7jtoTyN/5GzYTigyBzGss8ydLrmh21RI+/+SbxPjBt4l6vMPQDjB8dXTeAOtWsK8DyuDJhrV/bWfAPaq7wQgwNDocWQoNkeiP0VVIQM6l2/966gZF7jc=",
       "iterations": 120000
     }
   }

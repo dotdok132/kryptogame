@@ -316,21 +316,27 @@ export function ImageLab({
                 <div className="field">
                   <h3 className="sub-heading">Извлечённые строки и метаданные</h3>
                   <div className="row-list">
-                    {inspection.strings.map((str, i) => (
-                      <div key={i} className="row-item">
-                        <div className="mono" style={{ fontSize: 'var(--text-sm)', wordBreak: 'break-word' }}>
-                          {str}
+                    {inspection.strings.map((str, i) => {
+                      const sepIdx = str.indexOf(': ');
+                      const sendVal = sepIdx > 0 && Object.prototype.hasOwnProperty.call(inspection.textMeta, str.slice(0, sepIdx))
+                        ? str.slice(sepIdx + 2)
+                        : str;
+                      return (
+                        <div key={i} className="row-item">
+                          <div className="mono" style={{ fontSize: 'var(--text-sm)', wordBreak: 'break-word' }}>
+                            {str}
+                          </div>
+                          <div className="row-inline">
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSendToCipher(sendVal)}>
+                              В дешифратор
+                            </button>
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSendToNotebook(str)}>
+                              В блокнот
+                            </button>
+                          </div>
                         </div>
-                        <div className="row-inline">
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSendToCipher(str)}>
-                            В дешифратор
-                          </button>
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSendToNotebook(str)}>
-                            В блокнот
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

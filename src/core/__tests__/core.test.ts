@@ -8,6 +8,7 @@ import {
   encryptPayload,
   hashAnswer,
   hashVerdictTuple,
+  normalizeAnswer,
   verdictPassphrase,
   verifyAnswerHash,
 } from '../cryptoSeal';
@@ -23,7 +24,9 @@ import {
 
 describe('cryptoSeal', () => {
   it('hashes and verifies answers with normalization', async () => {
-    const h = await hashAnswer('Ёлка в лесу', undefined, 10_000);
+    expect(normalizeAnswer('  example.node  ')).toBe('example.node');
+    expect(normalizeAnswer('  фраза   тест. ')).toBe('фраза тест');
+    const h = await hashAnswer('Ёлка в лесу.', undefined, 10_000);
     expect(await verifyAnswerHash('  елка   в ЛЕСУ ', h)).toBe(true);
     expect(await verifyAnswerHash('сосна в лесу', h)).toBe(false);
   });
@@ -100,6 +103,11 @@ describe('cipher workbench', () => {
     const cover = runCipher('zero-width', 'HIDDEN', 'encode', { cover: 'ПРИВЕТ' });
     expect(cover.length).toBeGreaterThan('ПРИВЕТ'.length);
     expect(runCipher('zero-width', cover, 'decode', {})).toBe('HIDDEN');
+  });
+
+  it('decodes multi-line book cipher coordinates cleanly', () => {
+    const book = ['Альфа бета гамма', 'Дельта эпсилон дзета'].join('\n');
+    expect(runCipher('book-cipher', '1:1:1 2:1:1', 'decode', { reference: book, format: 'lwc' })).toBe('АД');
   });
 
   it('executes multi-step pipelines', () => {

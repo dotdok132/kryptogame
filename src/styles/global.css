@@ -694,12 +694,12 @@ textarea::placeholder {
   padding: 14px;
   font-family: var(--font-mono);
   font-size: var(--text-dense);
-  line-height: 1.55;
+  line-height: 1.7;
   word-break: break-all;
   white-space: pre-wrap;
   max-height: 460px;
   overflow-y: auto;
-  color: var(--text-secondary);
+  color: #cbc7bd;
 }
 
 .babel-match {

@@ -4,9 +4,14 @@ import type { SealedNode, SurfaceArtifact } from '../core/caseTypes';
 import { decryptPayload, sha256Hex, verifyAnswerHash } from '../core/cryptoSeal';
 import { factorize, isPrime, nthPrime } from '../core/ciphers/stegoAndMath';
 
+import type { TerminalLogEntry } from '../state/useInvestigationStore';
+
 interface TerminalLabProps {
   sealedNodes: SealedNode[];
   artifacts: SurfaceArtifact[];
+  entries: TerminalLogEntry[];
+  onAppend: (entries: TerminalLogEntry[]) => void;
+  onClear: () => void;
   onUnlockArtifact: (
     id: string,
     data: { title: string; body: string; kind: 'note' | 'log' | 'excerpt' },
@@ -14,23 +19,15 @@ interface TerminalLabProps {
   onSendToNotebook: (text: string) => void;
 }
 
-interface LogEntry {
-  kind: 'cmd' | 'out' | 'err' | 'ok';
-  text: string;
-}
-
 export function TerminalLab({
   sealedNodes,
   artifacts,
+  entries,
+  onAppend,
+  onClear,
   onUnlockArtifact,
   onSendToNotebook,
 }: TerminalLabProps) {
-  const [entries, setEntries] = useState<LogEntry[]>([
-    {
-      kind: 'out',
-      text: 'Форензик-терминал готов. Команды: help, connect <узел> [ключ], unlock <файл> <пароль>, prime <n>, factor <n>, sha256 <текст>, babel <hex> <w> <s> <v> <p> [ru|en], clear',
-    },
-  ]);
   const [cmd, setCmd] = useState('');
   const [busy, setBusy] = useState(false);
   const logEndRef = useRef<HTMLDivElement>(null);
@@ -39,21 +36,22 @@ export function TerminalLab({
     logEndRef.current?.scrollIntoView({ behavior: 'auto' });
   }, [entries]);
 
-  const push = (kind: LogEntry['kind'], text: string) => {
-    setEntries((prev) => [...prev, { kind, text }]);
+  const push = (kind: TerminalLogEntry['kind'], text: string) => {
+    onAppend([{ kind, text }]);
   };
 
   const runCommand = async (raw: string) => {
     const line = raw.trim();
     if (!line) return;
-    push('cmd', `> ${line}`);
     const parts = line.split(/\s+/);
     const op = parts[0].toLowerCase();
 
     if (op === 'clear') {
-      setEntries([]);
+      onClear();
       return;
     }
+
+    push('cmd', `> ${line}`);
 
     if (op === 'help') {
       push(
@@ -243,6 +241,17 @@ export function TerminalLab({
         {entries.map((entry, idx) => (
           <div key={idx} className={`terminal-entry-${entry.kind}`}>
             {entry.text}
+            {entry.kind === 'ok' && (
+              <div style={{ marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => onSendToNotebook(entry.text)}
+                >
+                  В блокнот
+                </button>
+              </div>
+            )}
           </div>
         ))}
         <div ref={logEndRef} />

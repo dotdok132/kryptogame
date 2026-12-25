@@ -12,7 +12,7 @@ import {
   type PipelineStep,
 } from '../core/ciphers';
 import { analyzeText, hexDump, visualizeZeroWidth } from '../core/ciphers/analysis';
-import type { AlphabetId } from '../core/alphabets';
+import { detectAlphabet, type AlphabetId } from '../core/alphabets';
 
 interface CipherLabProps {
   initialText: string;
@@ -52,7 +52,7 @@ export function CipherLab({ initialText, onSendToNotebook }: CipherLabProps) {
   const [copied, setCopied] = useState(false);
 
   const [fanMode, setFanMode] = useState<'caesar' | 'xor'>('caesar');
-  const [fanAlpha, setFanAlpha] = useState<AlphabetId>('ru33');
+  const [fanAlpha, setFanAlpha] = useState<AlphabetId | 'auto'>('auto');
   const [analyzeAlpha, setAnalyzeAlpha] = useState<AlphabetId>('ru33');
 
   const catalog = useMemo(() => searchCiphers(query, category), [query, category]);
@@ -65,9 +65,10 @@ export function CipherLab({ initialText, onSendToNotebook }: CipherLabProps) {
     [input],
   );
 
+  const effectiveFanAlpha: AlphabetId = fanAlpha === 'auto' ? detectAlphabet(input) : fanAlpha;
   const caesarRows = useMemo(
-    () => (subTab === 'fan' && fanMode === 'caesar' ? caesarFan(input, fanAlpha) : []),
-    [subTab, fanMode, input, fanAlpha],
+    () => (subTab === 'fan' && fanMode === 'caesar' ? caesarFan(input, effectiveFanAlpha) : []),
+    [subTab, fanMode, input, effectiveFanAlpha],
   );
   const xorRows = useMemo(
     () => (subTab === 'fan' && fanMode === 'xor' ? xorSingleByteFan(input) : []),
@@ -273,6 +274,14 @@ export function CipherLab({ initialText, onSendToNotebook }: CipherLabProps) {
                                     </option>
                                   ))}
                                 </select>
+                              ) : p.type === 'textarea' ? (
+                                <textarea
+                                  rows={4}
+                                  className="mono"
+                                  value={step.params[p.key] ?? p.defaultValue}
+                                  placeholder={p.placeholder}
+                                  onChange={(e) => updateParam(step.id, p.key, e.target.value)}
+                                />
                               ) : (
                                 <input
                                   type={p.type}
@@ -363,9 +372,10 @@ export function CipherLab({ initialText, onSendToNotebook }: CipherLabProps) {
             {fanMode === 'caesar' && (
               <select
                 value={fanAlpha}
-                onChange={(e) => setFanAlpha(e.target.value as AlphabetId)}
+                onChange={(e) => setFanAlpha(e.target.value as AlphabetId | 'auto')}
                 aria-label="Алфавит перебора"
               >
+                <option value="auto">Авто ({effectiveFanAlpha.toUpperCase()})</option>
                 <option value="ru33">RU (33 с Ё)</option>
                 <option value="ru32">RU (32 без Ё)</option>
                 <option value="en26">EN (26)</option>

@@ -41,6 +41,11 @@ export interface MapCircle {
   radiusKm: number;
 }
 
+export interface TerminalLogEntry {
+  kind: 'cmd' | 'out' | 'err' | 'ok';
+  text: string;
+}
+
 export interface CaseProgress {
   highlights: TextHighlight[];
   notes: NotebookEntry[];
@@ -48,12 +53,20 @@ export interface CaseProgress {
   unlockedArtifactIds: string[];
   unlockedArtifactsData: Record<string, { title: string; body: string; kind: 'note' | 'log' | 'excerpt' }>;
   unlockedNodeLogs: string[];
+  terminalLog: TerminalLogEntry[];
   verdictAccepted: boolean;
   verdictEpilogue?: string;
   mapPins: MapPin[];
   mapLines: MapLine[];
   mapCircles: MapCircle[];
 }
+
+const DEFAULT_TERMINAL_LOG: TerminalLogEntry[] = [
+  {
+    kind: 'out',
+    text: 'Форензик-терминал готов. Команды: help, connect <узел> [ключ], unlock <файл> <пароль>, prime <n>, factor <n>, sha256 <текст>, babel <hex> <w> <s> <v> <p> [ru|en], clear',
+  },
+];
 
 const EMPTY_PROGRESS: CaseProgress = {
   highlights: [],
@@ -62,6 +75,7 @@ const EMPTY_PROGRESS: CaseProgress = {
   unlockedArtifactIds: [],
   unlockedArtifactsData: {},
   unlockedNodeLogs: [],
+  terminalLog: DEFAULT_TERMINAL_LOG,
   verdictAccepted: false,
   mapPins: [],
   mapLines: [],
@@ -337,6 +351,23 @@ export function useInvestigationStore(caseKey: string) {
     [update],
   );
 
+  const appendTerminalEntries = useCallback(
+    (entries: TerminalLogEntry[]) => {
+      update((prev) => ({
+        ...prev,
+        terminalLog: [...(prev.terminalLog ?? DEFAULT_TERMINAL_LOG), ...entries],
+      }));
+    },
+    [update],
+  );
+
+  const clearTerminalLog = useCallback(() => {
+    update((prev) => ({
+      ...prev,
+      terminalLog: [],
+    }));
+  }, [update]);
+
   const resetCaseProgress = useCallback(() => {
     const fresh = { ...EMPTY_PROGRESS };
     writeProgress(caseKey, fresh);
@@ -345,6 +376,9 @@ export function useInvestigationStore(caseKey: string) {
 
   const progress: CaseProgress = {
     ...caseProgress,
+    terminalLog: Array.isArray(caseProgress.terminalLog)
+      ? caseProgress.terminalLog
+      : DEFAULT_TERMINAL_LOG,
     notes: notebook.notes,
     freeScratchpad: notebook.freeScratchpad,
   };
@@ -357,6 +391,8 @@ export function useInvestigationStore(caseKey: string) {
     addHighlight,
     removeHighlight,
     unlockArtifact,
+    appendTerminalEntries,
+    clearTerminalLog,
     markVerdictAccepted,
     setMapPins,
     setMapLines,
