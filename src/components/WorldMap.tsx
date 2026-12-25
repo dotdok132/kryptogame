@@ -49,7 +49,7 @@ export function WorldMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = L.map(containerRef.current, {
-      center: [54.5, 42.0],
+      center: [49.5, 11.5],
       zoom: 4,
       worldCopyJump: true,
       zoomControl: true,

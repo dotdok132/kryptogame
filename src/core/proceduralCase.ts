@@ -70,7 +70,9 @@ const BABEL_PREFIX = ['ключ', 'сектор', 'точка', 'архив', '�
 const BABEL_NOUN = ['маяка', 'порта', 'узла', 'линии', 'башни', 'канала'];
 const BABEL_ADJ = ['тихая', 'дальняя', 'нижняя', 'ночная', 'пустая'];
 
-const RU_CITY_POOL: CityRecord[] = WORLD_CITIES.filter((c) => /^[А-ЯЁа-яё\-]+$/.test(c.nameRu));
+const EU_AM_CITY_POOL: CityRecord[] = WORLD_CITIES.filter(
+  (c) => (c.region === 'eu' || c.region === 'am') && /^[А-ЯЁа-яё\- ]+$/.test(c.nameRu),
+);
 
 const CIPHER_POOL = [
   { id: 'caesar', encode: (t: string, rand: () => number) => {
@@ -112,9 +114,9 @@ export async function generateProceduralCase(
   const rand = mulberry32(hashSeed(`${seed}:d${depth}`));
   const iterations = options?.iterations ?? 120_000;
 
-  const cityA = pick(RU_CITY_POOL, rand);
-  let cityB = pick(RU_CITY_POOL, rand);
-  while (cityB.id === cityA.id) cityB = pick(RU_CITY_POOL, rand);
+  const cityA = pick(EU_AM_CITY_POOL, rand);
+  let cityB = pick(EU_AM_CITY_POOL, rand);
+  while (cityB.id === cityA.id) cityB = pick(EU_AM_CITY_POOL, rand);
   const distKm = Math.round(haversineKm(cityA, cityB));
 
   const codeWord = pick(CODE_WORDS, rand);

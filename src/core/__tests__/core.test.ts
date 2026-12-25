@@ -55,7 +55,7 @@ describe('cipher workbench', () => {
       { id: 'rot13', text: 'HELLO WORLD', params: {} },
       { id: 'rot47', text: 'Test-123!', params: {} },
       { id: 'atbash', text: 'ШИФР АТБАШ', params: { alpha: 'ru33' } },
-      { id: 'affine', text: 'МОСКВА', params: { a: '5', b: '8', alpha: 'ru33' } },
+      { id: 'affine', text: 'ПРАГА', params: { a: '5', b: '8', alpha: 'ru33' } },
       { id: 'vigenere', text: 'НОЧНОЙ ПОЕЗД', params: { key: 'КЛЮЧ', alpha: 'ru33' } },
       { id: 'beaufort', text: 'РАДИОСИГНАЛ', params: { key: 'СЕВЕР', alpha: 'ru33' } },
       { id: 'autokey', text: 'ТАЙНИК', params: { key: 'АРХИВ', alpha: 'ru33' } },
