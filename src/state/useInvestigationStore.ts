@@ -68,7 +68,81 @@ const EMPTY_PROGRESS: CaseProgress = {
   mapCircles: [],
 };
 
+export interface GlobalNotebook {
+  notes: NotebookEntry[];
+  freeScratchpad: string;
+}
+
 const STORAGE_PREFIX = 'black-index:v1:';
+export const NOTEBOOK_STORAGE_KEY = 'black-index:notebook';
+
+function getStorage(custom?: Storage): Storage | null {
+  if (custom) return custom;
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readGlobalNotebook(customStorage?: Storage): GlobalNotebook {
+  const storage = getStorage(customStorage);
+  if (!storage) return { notes: [], freeScratchpad: '' };
+  try {
+    const existing = storage.getItem(NOTEBOOK_STORAGE_KEY);
+    if (existing !== null) {
+      const parsed = JSON.parse(existing) as Partial<GlobalNotebook>;
+      return {
+        notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+        freeScratchpad: typeof parsed.freeScratchpad === 'string' ? parsed.freeScratchpad : '',
+      };
+    }
+
+    // One-time migration: rescue notes and scratchpads from all legacy per-case keys
+    const noteMap = new Map<string, NotebookEntry>();
+    const scratchParts: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (!key || !key.startsWith(STORAGE_PREFIX)) continue;
+      const raw = storage.getItem(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw) as Partial<CaseProgress>;
+        if (Array.isArray(parsed.notes)) {
+          for (const entry of parsed.notes) {
+            if (entry && typeof entry.id === 'string' && typeof entry.text === 'string') {
+              noteMap.set(entry.id, entry);
+            }
+          }
+        }
+        if (typeof parsed.freeScratchpad === 'string' && parsed.freeScratchpad.trim()) {
+          scratchParts.push(parsed.freeScratchpad.trim());
+        }
+      } catch {
+        // Skip malformed legacy entry
+      }
+    }
+
+    const migrated: GlobalNotebook = {
+      notes: Array.from(noteMap.values()).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)),
+      freeScratchpad: Array.from(new Set(scratchParts)).join('\n\n---\n\n'),
+    };
+    storage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(migrated));
+    return migrated;
+  } catch {
+    return { notes: [], freeScratchpad: '' };
+  }
+}
+
+export function writeGlobalNotebook(data: GlobalNotebook, customStorage?: Storage): void {
+  const storage = getStorage(customStorage);
+  if (!storage) return;
+  try {
+    storage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore quota errors gracefully
+  }
+}
 
 function readProgress(caseKey: string): CaseProgress {
   try {
@@ -101,15 +175,16 @@ export function getTodayUtcSeed(): string {
 }
 
 export function useInvestigationStore(caseKey: string) {
-  const [progress, setProgress] = useState<CaseProgress>(() => readProgress(caseKey));
+  const [caseProgress, setCaseProgress] = useState<CaseProgress>(() => readProgress(caseKey));
+  const [notebook, setNotebook] = useState<GlobalNotebook>(() => readGlobalNotebook());
 
   useEffect(() => {
-    setProgress(readProgress(caseKey));
+    setCaseProgress(readProgress(caseKey));
   }, [caseKey]);
 
   const update = useCallback(
     (updater: (prev: CaseProgress) => CaseProgress) => {
-      setProgress((prev) => {
+      setCaseProgress((prev) => {
         const next = updater(prev);
         writeProgress(caseKey, next);
         return next;
@@ -118,11 +193,19 @@ export function useInvestigationStore(caseKey: string) {
     [caseKey],
   );
 
+  const updateNotebook = useCallback((updater: (prev: GlobalNotebook) => GlobalNotebook) => {
+    setNotebook((prev) => {
+      const next = updater(prev);
+      writeGlobalNotebook(next);
+      return next;
+    });
+  }, []);
+
   const addNote = useCallback(
     (text: string) => {
       const trimmed = text.trim();
       if (!trimmed) return;
-      update((prev) => ({
+      updateNotebook((prev) => ({
         ...prev,
         notes: [
           {
@@ -134,27 +217,27 @@ export function useInvestigationStore(caseKey: string) {
         ],
       }));
     },
-    [update],
+    [updateNotebook],
   );
 
   const deleteNote = useCallback(
     (id: string) => {
-      update((prev) => ({
+      updateNotebook((prev) => ({
         ...prev,
         notes: prev.notes.filter((n) => n.id !== id),
       }));
     },
-    [update],
+    [updateNotebook],
   );
 
   const setFreeScratchpad = useCallback(
     (value: string) => {
-      update((prev) => ({
+      updateNotebook((prev) => ({
         ...prev,
         freeScratchpad: value,
       }));
     },
-    [update],
+    [updateNotebook],
   );
 
   const addHighlight = useCallback(
@@ -257,8 +340,14 @@ export function useInvestigationStore(caseKey: string) {
   const resetCaseProgress = useCallback(() => {
     const fresh = { ...EMPTY_PROGRESS };
     writeProgress(caseKey, fresh);
-    setProgress(fresh);
+    setCaseProgress(fresh);
   }, [caseKey]);
+
+  const progress: CaseProgress = {
+    ...caseProgress,
+    notes: notebook.notes,
+    freeScratchpad: notebook.freeScratchpad,
+  };
 
   return {
     progress,
