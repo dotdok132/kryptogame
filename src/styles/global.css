@@ -830,7 +830,7 @@ textarea::placeholder {
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-dense);
   padding: 2px 5px;
   white-space: nowrap;
 }

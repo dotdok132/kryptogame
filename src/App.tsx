@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getDictionary } from './i18n';
 import { TopBar } from './components/TopBar';
 import { EvidenceDesk } from './components/EvidenceDesk';
@@ -10,6 +10,8 @@ import { BabelLab } from './components/BabelLab';
 import { ImageLab } from './components/ImageLab';
 import { AudioLab } from './components/AudioLab';
 import { TerminalLab } from './components/TerminalLab';
+import type { InvestigationCase } from './core/caseTypes';
+import { generateProceduralCase } from './core/proceduralCase';
 import { FLAGSHIP_CASE_01 } from './data/cases/flagship01.sealed';
 import {
   getTodayUtcSeed,
@@ -37,13 +39,35 @@ export function App() {
   const [activeImageId, setActiveImageId] = useState<string | undefined>(undefined);
   const [activeAudioId, setActiveAudioId] = useState<string | undefined>(undefined);
 
-  const activeCase = FLAGSHIP_CASE_01;
+  const [activeCase, setActiveCase] = useState<InvestigationCase>(FLAGSHIP_CASE_01);
+  const [generatingCase, setGeneratingCase] = useState(false);
 
   const activeCaseKey = useMemo(() => {
-    if (mode === 'flagship') return activeCase.id;
+    if (mode === 'flagship') return FLAGSHIP_CASE_01.id;
     if (mode === 'daily') return `daily:${getTodayUtcSeed()}`;
     return `proc:${procSeed}:d${procDepth}`;
-  }, [mode, activeCase.id, procSeed, procDepth]);
+  }, [mode, procSeed, procDepth]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (mode === 'flagship') {
+      setActiveCase(FLAGSHIP_CASE_01);
+      setGeneratingCase(false);
+      return;
+    }
+    setGeneratingCase(true);
+    const seed = mode === 'daily' ? getTodayUtcSeed() : procSeed;
+    const depth: CaseDepth = mode === 'daily' ? 6 : procDepth;
+    void generateProceduralCase(seed, depth).then((built) => {
+      if (!cancelled) {
+        setActiveCase(built);
+        setGeneratingCase(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, procSeed, procDepth]);
 
   const store = useInvestigationStore(activeCaseKey);
 
@@ -141,31 +165,41 @@ export function App() {
           </div>
 
           <div className="pane-body" style={{ display: 'flex', flexDirection: 'column' }}>
-            {leftTab === 'evidence' && (
-              <EvidenceDesk
-                caseTitle={activeCase.title}
-                caseSummary={activeCase.summary}
-                artifacts={activeCase.artifacts}
-                highlights={store.progress.highlights}
-                unlockedArtifactsData={store.progress.unlockedArtifactsData}
-                onAddHighlight={store.addHighlight}
-                onRemoveHighlight={store.removeHighlight}
-                onUnlockArtifact={store.unlockArtifact}
-                onSendToCipher={handleSendToCipher}
-                onSendToNotebook={store.addNote}
-                onOpenImage={handleOpenImage}
-                onOpenAudio={handleOpenAudio}
-              />
-            )}
+            {generatingCase ? (
+              <div className="panel-inner">
+                <p className="meta-line mono">Сборка и криптографическое запечатывание дела...</p>
+              </div>
+            ) : (
+              <>
+                {leftTab === 'evidence' && (
+                  <EvidenceDesk
+                    key={activeCase.id}
+                    caseTitle={activeCase.title}
+                    caseSummary={activeCase.summary}
+                    artifacts={activeCase.artifacts}
+                    highlights={store.progress.highlights}
+                    unlockedArtifactsData={store.progress.unlockedArtifactsData}
+                    onAddHighlight={store.addHighlight}
+                    onRemoveHighlight={store.removeHighlight}
+                    onUnlockArtifact={store.unlockArtifact}
+                    onSendToCipher={handleSendToCipher}
+                    onSendToNotebook={store.addNote}
+                    onOpenImage={handleOpenImage}
+                    onOpenAudio={handleOpenAudio}
+                  />
+                )}
 
-            {leftTab === 'verdict' && (
-              <VerdictProtocol
-                verdict={activeCase.verdict}
-                accepted={store.progress.verdictAccepted}
-                epilogue={store.progress.verdictEpilogue}
-                onAccept={store.markVerdictAccepted}
-                onResetCase={store.resetCaseProgress}
-              />
+                {leftTab === 'verdict' && (
+                  <VerdictProtocol
+                    key={activeCase.id}
+                    verdict={activeCase.verdict}
+                    accepted={store.progress.verdictAccepted}
+                    epilogue={store.progress.verdictEpilogue}
+                    onAccept={store.markVerdictAccepted}
+                    onResetCase={store.resetCaseProgress}
+                  />
+                )}
+              </>
             )}
 
             {leftTab === 'notebook' && (
