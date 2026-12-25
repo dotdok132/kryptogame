@@ -1,7 +1,16 @@
 import { useMemo, useState } from 'react';
 import { getDictionary } from './i18n';
 import { TopBar } from './components/TopBar';
+import { EvidenceDesk } from './components/EvidenceDesk';
+import { VerdictProtocol } from './components/VerdictProtocol';
 import { Notebook } from './components/Notebook';
+import { CipherLab } from './components/CipherLab';
+import { WorldMap } from './components/WorldMap';
+import { BabelLab } from './components/BabelLab';
+import { ImageLab } from './components/ImageLab';
+import { AudioLab } from './components/AudioLab';
+import { TerminalLab } from './components/TerminalLab';
+import { FLAGSHIP_CASE_01 } from './data/cases/flagship01.sealed';
 import {
   getTodayUtcSeed,
   useInvestigationStore,
@@ -25,19 +34,51 @@ export function App() {
   const [mobileView, setMobileView] = useState<MobileView>('evidence');
 
   const [cipherSeedText, setCipherSeedText] = useState<string>('');
+  const [activeImageId, setActiveImageId] = useState<string | undefined>(undefined);
+  const [activeAudioId, setActiveAudioId] = useState<string | undefined>(undefined);
+
+  const activeCase = FLAGSHIP_CASE_01;
 
   const activeCaseKey = useMemo(() => {
-    if (mode === 'flagship') return 'flagship-01';
+    if (mode === 'flagship') return activeCase.id;
     if (mode === 'daily') return `daily:${getTodayUtcSeed()}`;
     return `proc:${procSeed}:d${procDepth}`;
-  }, [mode, procSeed, procDepth]);
+  }, [mode, activeCase.id, procSeed, procDepth]);
 
   const store = useInvestigationStore(activeCaseKey);
+
+  const imageArtifacts = useMemo(
+    () =>
+      activeCase.artifacts
+        .filter((a) => a.kind === 'image' && a.binaryBase64)
+        .map((a) => ({ id: a.id, title: a.title, binaryBase64: a.binaryBase64! })),
+    [activeCase],
+  );
+
+  const audioArtifacts = useMemo(
+    () =>
+      activeCase.artifacts
+        .filter((a) => a.kind === 'audio' && a.binaryBase64)
+        .map((a) => ({ id: a.id, title: a.title, binaryBase64: a.binaryBase64! })),
+    [activeCase],
+  );
 
   const handleSendToCipher = (text: string) => {
     setCipherSeedText(text);
     setRightTab('cipher');
     setMobileView('cipher');
+  };
+
+  const handleOpenImage = (id: string) => {
+    setActiveImageId(id);
+    setRightTab('image');
+    setMobileView('image');
+  };
+
+  const handleOpenAudio = (id: string) => {
+    setActiveAudioId(id);
+    setRightTab('audio');
+    setMobileView('audio');
   };
 
   const handleGenerateProcedural = (seed: string, depth: CaseDepth) => {
@@ -62,7 +103,8 @@ export function App() {
   ];
 
   const mobileTabs: { id: MobileView; label: string }[] = [...leftTabs, ...rightTabs];
-  const leftVisibleOnMobile = mobileView === 'evidence' || mobileView === 'verdict' || mobileView === 'notebook';
+  const leftVisibleOnMobile =
+    mobileView === 'evidence' || mobileView === 'verdict' || mobileView === 'notebook';
 
   return (
     <div className="app-shell">
@@ -98,23 +140,32 @@ export function App() {
             ))}
           </div>
 
-          <div className="pane-body">
+          <div className="pane-body" style={{ display: 'flex', flexDirection: 'column' }}>
             {leftTab === 'evidence' && (
-              <div className="panel-inner">
-                <h1 className="section-title">Досье подготавливается</h1>
-                <p className="prose meta-line">
-                  Модули улик и запечатанного дела подключаются на следующих этапах сборки.
-                </p>
-              </div>
+              <EvidenceDesk
+                caseTitle={activeCase.title}
+                caseSummary={activeCase.summary}
+                artifacts={activeCase.artifacts}
+                highlights={store.progress.highlights}
+                unlockedArtifactsData={store.progress.unlockedArtifactsData}
+                onAddHighlight={store.addHighlight}
+                onRemoveHighlight={store.removeHighlight}
+                onUnlockArtifact={store.unlockArtifact}
+                onSendToCipher={handleSendToCipher}
+                onSendToNotebook={store.addNote}
+                onOpenImage={handleOpenImage}
+                onOpenAudio={handleOpenAudio}
+              />
             )}
 
             {leftTab === 'verdict' && (
-              <div className="panel-inner">
-                <h1 className="section-title">{dict.verdict.title}</h1>
-                <p className="prose meta-line">
-                  Криптографический модуль проверки протокола подключается вместе с досье.
-                </p>
-              </div>
+              <VerdictProtocol
+                verdict={activeCase.verdict}
+                accepted={store.progress.verdictAccepted}
+                epilogue={store.progress.verdictEpilogue}
+                onAccept={store.markVerdictAccepted}
+                onResetCase={store.resetCaseProgress}
+              />
             )}
 
             {leftTab === 'notebook' && (
@@ -153,15 +204,61 @@ export function App() {
             ))}
           </div>
 
-          <div className="pane-body">
-            <div className="panel-inner">
-              <h2 className="section-title">
-                {rightTabs.find((t) => t.id === rightTab)?.label}
-              </h2>
-              <p className="prose meta-line">
-                {cipherSeedText ? `Буфер: ${cipherSeedText}` : 'Инструмент загружается.'}
-              </p>
-            </div>
+          <div
+            className="pane-body"
+            style={
+              rightTab === 'map' || rightTab === 'terminal'
+                ? { display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+                : undefined
+            }
+          >
+            {rightTab === 'cipher' && (
+              <CipherLab initialText={cipherSeedText} onSendToNotebook={store.addNote} />
+            )}
+
+            {rightTab === 'map' && (
+              <WorldMap
+                pins={store.progress.mapPins}
+                lines={store.progress.mapLines}
+                circles={store.progress.mapCircles}
+                onSetPins={store.setMapPins}
+                onSetLines={store.setMapLines}
+                onSetCircles={store.setMapCircles}
+                onSendToCipher={handleSendToCipher}
+                onSendToNotebook={store.addNote}
+              />
+            )}
+
+            {rightTab === 'babel' && <BabelLab onSendToNotebook={store.addNote} />}
+
+            {rightTab === 'image' && (
+              <ImageLab
+                artifacts={imageArtifacts}
+                activeArtifactId={activeImageId}
+                onSelectArtifact={setActiveImageId}
+                onSendToCipher={handleSendToCipher}
+                onSendToNotebook={store.addNote}
+              />
+            )}
+
+            {rightTab === 'audio' && (
+              <AudioLab
+                artifacts={audioArtifacts}
+                activeArtifactId={activeAudioId}
+                onSelectArtifact={setActiveAudioId}
+                onSendToCipher={handleSendToCipher}
+                onSendToNotebook={store.addNote}
+              />
+            )}
+
+            {rightTab === 'terminal' && (
+              <TerminalLab
+                sealedNodes={activeCase.sealedNodes}
+                artifacts={activeCase.artifacts}
+                onUnlockArtifact={store.unlockArtifact}
+                onSendToNotebook={store.addNote}
+              />
+            )}
           </div>
         </section>
       </main>
