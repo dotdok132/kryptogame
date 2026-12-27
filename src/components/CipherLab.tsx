@@ -414,6 +414,7 @@ export function CipherLab({
               <tr>
                 <th style={{ width: '72px' }}>Ключ</th>
                 <th>Результат</th>
+                <th style={{ width: '76px' }}></th>
               </tr>
             </thead>
             <tbody>
@@ -422,6 +423,18 @@ export function CipherLab({
                   <tr key={row.shift}>
                     <td>-{row.shift}</td>
                     <td style={{ wordBreak: 'break-word' }}>{row.text}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          setInput(row.text);
+                          setSubTab('workbench');
+                        }}
+                      >
+                        В вход
+                      </button>
+                    </td>
                   </tr>
                 ))}
               {fanMode === 'xor' &&
@@ -429,6 +442,18 @@ export function CipherLab({
                   <tr key={row.keyHex}>
                     <td>{row.keyHex}</td>
                     <td style={{ wordBreak: 'break-word' }}>{row.text}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          setInput(row.text);
+                          setSubTab('workbench');
+                        }}
+                      >
+                        В вход
+                      </button>
+                    </td>
                   </tr>
                 ))}
             </tbody>

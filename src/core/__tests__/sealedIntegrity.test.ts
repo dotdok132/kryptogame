@@ -6,7 +6,8 @@ import { base64ToBytes } from '../cryptoSeal';
 import { inspectPng } from '../stego/imagePng';
 
 function assertSealedCase(bundle: InvestigationCase) {
-  expect(bundle.artifacts.length).toBeGreaterThanOrEqual(7);
+  expect(bundle.artifacts.length).toBeGreaterThanOrEqual(9);
+  expect(bundle.artifacts.some((a) => a.title === 'Шифрограмма' && a.kind === 'log')).toBe(true);
   expect(bundle.suspects?.length).toBe(4);
   for (const s of bundle.suspects ?? []) {
     expect(s.confrontations.length).toBeGreaterThanOrEqual(2);

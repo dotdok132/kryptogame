@@ -441,7 +441,7 @@ export function EvidenceDesk({
                     const tsMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
                     const ts = tsMatch ? tsMatch[1] : '';
                     const rest = tsMatch ? tsMatch[2] : line;
-                    const payloadMatch = rest.match(/(?:RAW HEX|ACK|PAYLOAD[^:]*):\s*(.+)$/);
+                    const payloadMatch = rest.match(/(?:DNS-FRAME HEX|DNS-Q RAW HEX|RAW HEX|ACK|PAYLOAD[^:]*|FRAME-[A-Z0-9]+|BOOK-REF[^:]*):\s*(.+)$/);
                     return (
                       <div key={i} className="log-line">
                         <div className="log-line-text">

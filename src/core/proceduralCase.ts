@@ -2,7 +2,7 @@ import { findInBabel } from './babel';
 import type { CaseDepth } from '../state/useInvestigationStore';
 import type { InvestigationCase, SealedConfrontation, SealedNode, SurfaceArtifact, SuspectDossier } from './caseTypes';
 import { WORLD_CITIES, type CityRecord } from './cities';
-import { runCipher } from './ciphers';
+import { runCipher, xorSingleByteFan } from './ciphers';
 import { encodeZeroWidth } from './ciphers/stegoAndMath';
 import {
   bytesToBase64,
@@ -279,6 +279,31 @@ export async function generateProceduralCase(
   const codeWord = pick(CODE_WORDS, rand);
   const vigenereKey = closeCity.nameRu.toUpperCase();
 
+  // Pick rotating 2-step classical pipeline & polyalphabetic final cipher
+  const classicalVariant = Math.floor(rand() * 3); // 0=Morse(Caesar), 1=Polybius(Atbash), 2=A1Z26(Atbash)
+  const caesarShift = 5 + Math.floor(rand() * 19);
+  const polyCiphers = [
+    { id: 'vigenere', label: 'Виженер' },
+    { id: 'beaufort', label: 'Бофорт' },
+    { id: 'autokey', label: 'Автоключ' },
+  ] as const;
+  const polyChoice = pick(polyCiphers, rand);
+
+  const normalizeRussianForClassic = (t: string) =>
+    t.toUpperCase().replaceAll('Ё', 'Е').replace(/[^А-Я ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  const encodeClassic2Step = (plain: string): string => {
+    const clean = normalizeRussianForClassic(plain);
+    if (classicalVariant === 0) {
+      // Russian Morse merges Ё->Е, so use ru32 for lossless Morse+Caesar round-trip.
+      return runCipher('morse', runCipher('caesar', clean, 'encode', { shift: String(caesarShift), alpha: 'ru32' }), 'encode', { lang: 'ru' });
+    }
+    if (classicalVariant === 1) {
+      return runCipher('polybius', runCipher('atbash', clean, 'encode', { alpha: 'ru33' }), 'encode', { alpha: 'ru33', key: '' });
+    }
+    return runCipher('a1z26', runCipher('atbash', clean, 'encode', { alpha: 'ru33' }), 'encode', { alpha: 'ru33', sep: '-' });
+  };
+
   // Pick 4 distinct suspects with distinct roles, cards, and extensions
   const people = shuffle(PERSON_POOL, rand).slice(0, 4);
   const cards = uniqueDigits(rand, 4, 3100, 8999).map(String);
@@ -350,10 +375,21 @@ export async function generateProceduralCase(
   const archiveCode = `ARC-${1 + Math.floor(rand() * 8)}`;
   const currency = officeCity.region === 'eu' ? 'EUR' : 'USD';
 
-  const cipherCode = runCipher('vigenere', codeWord, 'encode', {
+  const cipherCode = runCipher(polyChoice.id, codeWord, 'encode', {
     key: vigenereKey,
     alpha: 'ru33',
   }).toLowerCase();
+
+  // Pick single-byte XOR key guaranteed to appear in xorSingleByteFan top-12
+  const pickXorHex = (text: string): string => {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const byteVal = 0x21 + Math.floor(rand() * (0x7e - 0x21));
+      const keyHex = '0x' + byteVal.toString(16).padStart(2, '0');
+      const enc = runCipher('xor', text, 'encode', { key: keyHex, ioFormat: 'hex' });
+      if (xorSingleByteFan(enc).some((r) => r.text === text)) return enc;
+    }
+    return runCipher('xor', text, 'encode', { key: '0x5a', ioFormat: 'hex' });
+  };
 
   const babelPhrase = `сверка принята, шифр ${cipherCode} передан.`;
   const babelAddr = findInBabel(babelPhrase, 'ru', {
@@ -446,12 +482,26 @@ export async function generateProceduralCase(
     'ОПЛАТА: НАЛИЧНЫЕ (БЕЗ КАРТЫ)',
   ].join('\n');
 
+  const frameAPlain =
+    depth === 2
+      ? `ШИФР ${polyChoice.label.toUpperCase()} КЛЮЧ ГОРОД ВЕЧЕРНЕГО ЧЕКА`
+      : quad
+        ? `ВТОРОЙ КОРИДОР ${quad.b1.nameRu} ${quad.b2.nameRu}`
+        : `КОРИДОР ${targetCity.nameRu}`;
+  const frameAEncoded = encodeClassic2Step(frameAPlain);
+
+  const corr1Plain = quad
+    ? `КОРИДОР ПЕРВЫЙ ${quad.a1.nameRu} ${quad.a2.nameRu}`
+    : `КОРИДОР ПЕРВЫЙ ${officeCity.nameRu} ${targetCity.nameRu}`;
+  const corr1Rail = runCipher('railfence', corr1Plain, 'encode', { rails: '3' });
+
   const logLines = [
     `[${gwUtc.time} UTC] GW-${officeCity.iata} OUTBOUND SESSION START`,
     depth >= 4
-      ? `[${gwUtc.time} UTC] DNS-Q RAW HEX: ${runCipher('hex', nodeAddr, 'encode', {})}`
-      : `[${gwUtc.time} UTC] PAYLOAD (VIGENERE RU33 / KEY: ГОРОД ИЗ ВЕЧЕРНЕГО ЧЕКА КУРЬЕРА): ${cipherCode.toUpperCase()}`,
+      ? `[${gwUtc.time} UTC] DNS-FRAME HEX: ${pickXorHex(nodeAddr)}`
+      : `[${gwUtc.time} UTC] PAYLOAD: ${cipherCode.toUpperCase()}`,
     `[${gwUtc.time} UTC] ACK: ${ackWithCanary}`,
+    `[${gwUtc.time} UTC] REF INTERCEPT: radio_rx.log`,
     depth >= 4 ? `[${gwUtc.time} UTC] REF SPOOL: scan.png` : null,
     depth >= 6 ? `[${gwUtc.time} UTC] REF PBX: pbx_call.wav` : null,
     depth >= 4 ? `[${gwUtc.time} UTC] REF VAULT: export_vault` : null,
@@ -480,6 +530,21 @@ export async function generateProceduralCase(
       kind: 'receipt',
       mono: true,
       body: receiptBody,
+    },
+    {
+      id: 'proc-ciphergram',
+      title: 'Шифрограмма',
+      subtitle: `Радиоперехват · ${formatTimeMinutes(incLocalMin + 18)}`,
+      kind: 'log',
+      mono: true,
+      body: [
+        `[${gwUtc.time} UTC] RX-INTERCEPT`,
+        `[${gwUtc.time} UTC] FRAME-A: ${frameAEncoded}`,
+        depth === 2 ? `[${gwUtc.time} UTC] PAYLOAD: ${cipherCode.toUpperCase()}` : null,
+        `[${gwUtc.time} UTC] EOF`,
+      ]
+        .filter((l): l is string => l !== null)
+        .join('\n'),
     },
     {
       id: 'proc-log',
@@ -538,11 +603,11 @@ export async function generateProceduralCase(
     }
     drawBitmapText(rgba, w, h, scannerCode, 114, 52, 4, 'lsb-r', 255);
 
-    const tailHex = runCipher(
-      'hex',
-      runCipher('reverse', babelAddr.hex, 'encode', { mode: 'chars' }),
+    const tailStr = runCipher(
+      'reverse',
+      runCipher('base32', babelAddr.hex, 'encode', {}),
       'encode',
-      {},
+      { mode: 'chars' },
     );
     const textChunks: Record<string, string> = {
       Scanner: `${orgName.replace(/\s+/g, '-')}-${archiveCode}`,
@@ -557,7 +622,7 @@ export async function generateProceduralCase(
       height: h,
       rgba,
       textChunks,
-      trailingBytes: new TextEncoder().encode(tailHex),
+      trailingBytes: new TextEncoder().encode(tailStr),
     });
 
     artifacts.push({
@@ -579,17 +644,12 @@ export async function generateProceduralCase(
         body: [
           `ЧЕРНОВИК ПЕРЕДАЧИ / ${incDay}.11`,
           '',
-          'Коридоры встречи (сведение на карте):',
-          quad ? `— ${quad.a1.nameRu} — ${quad.a2.nameRu}` : `— ${officeCity.nameRu} — ${targetCity.nameRu}`,
-          quad ? `— ${quad.b1.nameRu} — ${quad.b2.nameRu}` : '',
+          'КОРИДОР 1 (ПЕРЕСТАВЛЕН):',
+          corr1Rail,
           '',
-          'Подтверждение в Индексе зашифровано Виженером (RU 33).',
-          'Ключ — город из моего вечернего чека.',
-          '',
-          'Адрес ретранслятора и правила выборки — в ночном узле из журнала шлюза.',
-        ]
-          .filter((l, i, a) => l !== '' || a[i - 1] !== '')
-          .join('\n'),
+          'КОРИДОР 2 передан отдельным перехватом (вкладка «Шифрограмма»).',
+          'Ключ финального шифра в Индексе — город из моего вечернего чека.',
+        ].join('\n'),
       }),
       vaultPass,
       iterations,
@@ -616,11 +676,9 @@ export async function generateProceduralCase(
       'РЕТРАНСЛЯТОР ПОДТВЕРЖДЁН.',
       'СТАТУС: ПАКЕТ ЗАРЕГИСТРИРОВАН',
       '',
-      'Протокол выборки из Вавилонского индекса (RU):',
-      '— Гекс записан после конца файла scan.png (hex, обратный порядок символов).',
-      `— ${slotText}`,
-      '— Маркер на странице: слово «сверка» (формат: «сверка принята, шифр <слово> передан.»).',
-      '— Шифр слова: Виженер (RU 33). Ключ задан в черновике курьера.',
+      'Координата Вавилонского индекса (RU) сохранена в хвосте scan.png.',
+      slotText,
+      `Маркер на странице: «сверка». Шифр слова: ${polyChoice.label} (RU 33).`,
     ].join('\n');
 
     sealedNodes.push({
@@ -671,7 +729,7 @@ export async function generateProceduralCase(
     `Дело по сиду ${seed} (глубина ${depth}) сведено:`,
     `— Источник утечки подтверждён по несоответствию алиби и водяному знаку шлюза (${canaryTag}).`,
     depth >= 4 ? `— Пересечение коридоров выводит на ${targetCity.nameRu}.` : null,
-    `— Кодовое слово расшифровано ключом ${vigenereKey}.`,
+    `— Кодовое слово расшифровано (${polyChoice.label}, ключ ${vigenereKey}).`,
     '',
     'Задайте новый сид для следующей генерации.',
   ]
@@ -773,7 +831,7 @@ export async function generateProceduralCase(
   }
 
   return {
-    id: `proc-${seed}-v3-d${depth}`,
+    id: `proc-${seed}-v4-d${depth}`,
     title: `Архив: ${seed}`,
     seed,
     summary: `Процедурное дело (глубина ${depth}, ${officeCity.nameRu}). Все материалы, карточки фигурантов и протокол доступны сразу.`,

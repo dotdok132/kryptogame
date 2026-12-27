@@ -51,8 +51,8 @@ export function App() {
   const activeCaseKey = useMemo(() => {
     if (mode === 'flagship') return FLAGSHIP_CASE_01.id;
     if (mode === 'flagship2') return FLAGSHIP_CASE_02.id;
-    if (mode === 'daily') return `daily:v3:${getTodayUtcSeed()}`;
-    return `proc:v3:${procSeed}:d${procDepth}`;
+    if (mode === 'daily') return `daily:v4:${getTodayUtcSeed()}`;
+    return `proc:v4:${procSeed}:d${procDepth}`;
   }, [mode, procSeed, procDepth]);
 
   useEffect(() => {

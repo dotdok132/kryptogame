@@ -9,7 +9,8 @@ describe('procedural seeded case generator', () => {
     const b = await generateProceduralCase('TEST-SEED-1', 6, { iterations: 1000 });
     expect(a.verdict.tupleHash.hash).toBe(b.verdict.tupleHash.hash);
     expect(a.artifacts.length).toBe(b.artifacts.length);
-    expect(a.artifacts.length).toBeGreaterThanOrEqual(8);
+    expect(a.artifacts.length).toBeGreaterThanOrEqual(9);
+    expect(a.artifacts.some((x) => x.title === 'Шифрограмма')).toBe(true);
     expect(a.suspects?.length).toBe(4);
     expect(a.suspects?.every((s) => s.confrontations.length >= 2)).toBe(true);
     expect(a.sealedNodes.length).toBe(1);
@@ -32,12 +33,12 @@ describe('procedural seeded case generator', () => {
     expect(String.fromCharCode(wb[0], wb[1], wb[2], wb[3])).toBe('RIFF');
 
     const d4 = await generateProceduralCase('TEST-SEED-4', 4, { iterations: 1000 });
-    expect(d4.artifacts.length).toBeGreaterThanOrEqual(7);
+    expect(d4.artifacts.length).toBeGreaterThanOrEqual(8);
     expect(d4.verdict.fields.length).toBe(3);
     expect(d4.sealedNodes.length).toBe(1);
 
     const d2 = await generateProceduralCase('TEST-SEED-2', 2, { iterations: 1000 });
-    expect(d2.artifacts.length).toBeGreaterThanOrEqual(4);
+    expect(d2.artifacts.length).toBeGreaterThanOrEqual(5);
     expect(d2.verdict.fields.length).toBe(2);
     expect(d2.sealedNodes.length).toBe(0);
   });
