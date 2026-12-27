@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { getBabelPage, type BabelLang } from '../core/babel';
 import type { SealedNode, SurfaceArtifact } from '../core/caseTypes';
+import { findCityInText, searchCities } from '../core/cities';
 import { decryptPayload, sha256Hex, verifyAnswerHash } from '../core/cryptoSeal';
 import { factorize, isPrime, nthPrime } from '../core/ciphers/stegoAndMath';
+import { bearingDeg, haversineKm } from '../core/geo';
 
 import type { TerminalLogEntry } from '../state/useInvestigationStore';
 
@@ -10,31 +12,51 @@ interface TerminalLabProps {
   sealedNodes: SealedNode[];
   artifacts: SurfaceArtifact[];
   entries: TerminalLogEntry[];
+  externalCommand?: { text: string; seq: number } | null;
   onAppend: (entries: TerminalLogEntry[]) => void;
   onClear: () => void;
   onUnlockArtifact: (
     id: string,
     data: { title: string; body: string; kind: 'note' | 'log' | 'excerpt' },
   ) => void;
+  onRecordUnlockedNode?: (address: string) => void;
   onSendToNotebook: (text: string) => void;
+}
+
+function fmtDur(hours: number): string {
+  const totalMin = Math.round(hours * 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h}ч ${String(m).padStart(2, '0')}м` : `${m}м`;
 }
 
 export function TerminalLab({
   sealedNodes,
   artifacts,
   entries,
+  externalCommand,
   onAppend,
   onClear,
   onUnlockArtifact,
+  onRecordUnlockedNode,
   onSendToNotebook,
 }: TerminalLabProps) {
   const [cmd, setCmd] = useState('');
   const [busy, setBusy] = useState(false);
   const logEndRef = useRef<HTMLDivElement>(null);
+  const lastExtSeqRef = useRef(0);
 
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ behavior: 'auto' });
   }, [entries]);
+
+  useEffect(() => {
+    if (!externalCommand || externalCommand.seq === lastExtSeqRef.current) return;
+    lastExtSeqRef.current = externalCommand.seq;
+    const raw = externalCommand.text.trim();
+    if (!raw) return;
+    setCmd(/\.node\b/i.test(raw) && !raw.toLowerCase().startsWith('connect ') ? `connect ${raw} ` : raw);
+  }, [externalCommand]);
 
   const push = (kind: TerminalLogEntry['kind'], text: string) => {
     onAppend([{ kind, text }]);
@@ -59,6 +81,7 @@ export function TerminalLab({
         [
           'connect <адрес.node> [ключ]    подключение к скрытому узлу дела',
           'unlock <id-файла> <пароль>     расшифровка закрытого файла в досье',
+          'distance <город1> <город2>     дистанция, азимут, ΔUTC и время в пути',
           'ls                             список закрытых идентификаторов файлов',
           'prime <n>                      проверка на простоту / n-е простое',
           'factor <n>                     разложение числа на простые множители',
@@ -89,6 +112,31 @@ export function TerminalLab({
       }
       onSendToNotebook(body);
       push('ok', 'Записано в блокнот.');
+      return;
+    }
+
+    if (op === 'distance') {
+      if (parts.length < 3) {
+        push('err', 'Формат: distance <город1> <город2>');
+        return;
+      }
+      const c1 = findCityInText(parts[1]) ?? searchCities(parts[1], 1)[0];
+      const c2 = findCityInText(parts[2]) ?? searchCities(parts[2], 1)[0];
+      if (!c1 || !c2) {
+        push('err', 'Город не найден в базе.');
+        return;
+      }
+      const dist = haversineKm(c1, c2);
+      const brg = Math.round(bearingDeg(c1, c2));
+      const dUtc = c2.utcOffset - c1.utcOffset;
+      const lines = [
+        `${c1.nameRu} (${c1.iata}, UTC${c1.utcOffset >= 0 ? `+${c1.utcOffset}` : c1.utcOffset}) -> ${c2.nameRu} (${c2.iata}, UTC${c2.utcOffset >= 0 ? `+${c2.utcOffset}` : c2.utcOffset})`,
+        `Дистанция: ${Math.round(dist)} км · Азимут: ${brg}° · ΔUTC: ${dUtc > 0 ? `+${dUtc}` : dUtc}ч`,
+      ];
+      if (dist <= 1200) lines.push(`Авто: ~${fmtDur((dist * 1.22) / 85)}`);
+      if (dist <= 1500) lines.push(`Поезд: ~${fmtDur((dist * 1.15) / 115)}`);
+      if (dist >= 250) lines.push(`Рейс: ~${fmtDur(dist / 780 + 35 / 60)}`);
+      push('out', lines.join('\n'));
       return;
     }
 
@@ -220,6 +268,7 @@ export function TerminalLab({
         push('err', 'ОШИБКА СОЕДИНЕНИЯ');
         return;
       }
+      onRecordUnlockedNode?.(address);
       push('ok', `Соединение установлено: ${address}\n\n${body}`);
       return;
     }

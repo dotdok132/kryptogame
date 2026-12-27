@@ -10,6 +10,8 @@ describe('procedural seeded case generator', () => {
     expect(a.verdict.tupleHash.hash).toBe(b.verdict.tupleHash.hash);
     expect(a.artifacts.length).toBe(b.artifacts.length);
     expect(a.artifacts.length).toBeGreaterThanOrEqual(8);
+    expect(a.suspects?.length).toBe(4);
+    expect(a.suspects?.every((s) => s.confrontations.length >= 2)).toBe(true);
     expect(a.sealedNodes.length).toBe(1);
 
     const receipt6 = a.artifacts.find((x) => x.kind === 'receipt');

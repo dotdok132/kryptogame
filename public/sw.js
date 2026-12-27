@@ -1,4 +1,4 @@
-const CACHE_NAME = 'black-index-v2';
+const CACHE_NAME = 'black-index-v3';
 const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +22,27 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so new deployments appear immediately; cache serves offline fallback.
+  const isNavigation =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html');
+
+  if (isNavigation) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html'))),
+    );
+    return;
+  }
+
+  // Non-navigation assets: never fall back to index.html (breaks CSS/JS MIME types).
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -32,6 +52,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html'))),
+      .catch(() => caches.match(req)),
   );
 });

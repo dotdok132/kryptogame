@@ -4,6 +4,7 @@ export const ru: Dictionary = {
   appName: 'Чёрный индекс',
   tabs: {
     evidence: 'Улики',
+    suspects: 'Фигуранты',
     verdict: 'Протокол',
     notebook: 'Блокнот',
     cipher: 'Дешифратор',
@@ -15,6 +16,7 @@ export const ru: Dictionary = {
   },
   caseModes: {
     flagship: 'Дело №01',
+    flagship2: 'Дело №02',
     daily: 'Ежедневный перехват',
     procedural: 'Оперативный архив',
   },

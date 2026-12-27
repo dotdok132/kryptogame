@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Trash2 } from 'lucide-react';
-import { searchCities, type CityRecord } from '../core/cities';
+import { searchCities, WORLD_CITIES, type CityRecord } from '../core/cities';
 import {
   bearingDeg,
   formatCoords,
@@ -16,6 +16,7 @@ interface WorldMapProps {
   pins: MapPin[];
   lines: MapLine[];
   circles: MapCircle[];
+  externalPinCity?: { city: CityRecord; seq: number } | null;
   onSetPins: (pins: MapPin[] | ((prev: MapPin[]) => MapPin[])) => void;
   onSetLines: (lines: MapLine[] | ((prev: MapLine[]) => MapLine[])) => void;
   onSetCircles: (circles: MapCircle[] | ((prev: MapCircle[]) => MapCircle[])) => void;
@@ -23,10 +24,38 @@ interface WorldMapProps {
   onSendToNotebook: (text: string) => void;
 }
 
+function formatDuration(hours: number): string {
+  const totalMin = Math.round(hours * 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h}ч ${String(m).padStart(2, '0')}м` : `${m}м`;
+}
+
+function formatUtcDelta(from?: number, to?: number): string | null {
+  if (from === undefined || to === undefined) return null;
+  const d = to - from;
+  if (d === 0) return 'ΔUTC: 0ч';
+  return `ΔUTC: ${d > 0 ? `+${d}` : d}ч`;
+}
+
+function findNearestCity(lat: number, lon: number): { city: CityRecord; errKm: number } {
+  let best = WORLD_CITIES[0];
+  let bestD = Infinity;
+  for (const c of WORLD_CITIES) {
+    const d = haversineKm({ lat, lon }, c);
+    if (d < bestD) {
+      bestD = d;
+      best = c;
+    }
+  }
+  return { city: best, errKm: bestD };
+}
+
 export function WorldMap({
   pins,
   lines,
   circles,
+  externalPinCity,
   onSetPins,
   onSetLines,
   onSetCircles,
@@ -36,6 +65,7 @@ export function WorldMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const lastExtSeqRef = useRef<number>(0);
 
   const [query, setQuery] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -52,7 +82,6 @@ export function WorldMap({
 
   const suggestions = useMemo(() => searchCities(query, 10), [query]);
 
-  // Initialize Leaflet map once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = L.map(containerRef.current, {
@@ -98,7 +127,6 @@ export function WorldMap({
       setDropMode(false);
     });
 
-    // ResizeObserver fixes hidden-tab Leaflet sizing cleanly
     const ro = new ResizeObserver(() => {
       map.invalidateSize();
     });
@@ -112,7 +140,33 @@ export function WorldMap({
     };
   }, [onSetPins]);
 
-  // Sync markers, lines, and circles
+  const pinCity = (city: CityRecord) => {
+    const id = `city-${city.id}-${Date.now()}`;
+    onSetPins((prev) => {
+      if (prev.some((p) => p.label === city.nameRu)) return prev;
+      return [
+        ...prev,
+        {
+          id,
+          label: city.nameRu,
+          lat: city.lat,
+          lon: city.lon,
+          iata: city.iata,
+          utcOffset: city.utcOffset,
+        },
+      ];
+    });
+    mapRef.current?.flyTo([city.lat, city.lon], 6, { duration: 0.6 });
+    setQuery('');
+    setDropdownOpen(false);
+  };
+
+  useEffect(() => {
+    if (!externalPinCity || externalPinCity.seq === lastExtSeqRef.current) return;
+    lastExtSeqRef.current = externalPinCity.seq;
+    pinCity(externalPinCity.city);
+  });
+
   useEffect(() => {
     const group = layerGroupRef.current;
     if (!group) return;
@@ -155,31 +209,15 @@ export function WorldMap({
         iconSize: [0, 0],
       });
       const marker = L.marker([pin.lat, pin.lon], { icon }).addTo(group);
+      const tzText =
+        pin.utcOffset !== undefined
+          ? `<br/>UTC${pin.utcOffset >= 0 ? `+${pin.utcOffset}` : pin.utcOffset}`
+          : '';
       marker.bindPopup(
-        `<div class="mono" style="font-size:12px"><strong>${pin.label.replace(/</g, '&lt;')}</strong><br/>${formatCoords(pin)}${pin.iata ? `<br/>IATA: ${pin.iata}` : ''}</div>`,
+        `<div class="mono" style="font-size:12px"><strong>${pin.label.replace(/</g, '&lt;')}</strong><br/>${formatCoords(pin)}${pin.iata ? `<br/>IATA: ${pin.iata}` : ''}${tzText}</div>`,
       );
     }
   }, [pins, lines, circles]);
-
-  const pinCity = (city: CityRecord) => {
-    const id = `city-${city.id}-${Date.now()}`;
-    onSetPins((prev) => {
-      if (prev.some((p) => p.label === city.nameRu)) return prev;
-      return [
-        ...prev,
-        {
-          id,
-          label: city.nameRu,
-          lat: city.lat,
-          lon: city.lon,
-          iata: city.iata,
-        },
-      ];
-    });
-    mapRef.current?.flyTo([city.lat, city.lon], 6, { duration: 0.6 });
-    setQuery('');
-    setDropdownOpen(false);
-  };
 
   const addLine = () => {
     if (!lineFrom || !lineTo || lineFrom === lineTo) return;
@@ -226,13 +264,18 @@ export function WorldMap({
     if (!a1 || !a2 || !b1 || !b2) return;
     const pt = greatCircleIntersection(a1, a2, b1, b2);
     if (!pt) return;
+    const nearest = findNearestCity(pt.lat, pt.lon);
+    const citySuffix =
+      nearest.errKm <= 25 ? ` ≈ ${nearest.city.nameRu} (${nearest.errKm.toFixed(1)} км)` : '';
     onSetPins((prev) => [
       ...prev,
       {
         id: `int-${Date.now()}`,
-        label: `Пересечение (${formatCoords(pt)})`,
+        label: `Пересечение${citySuffix}`,
         lat: pt.lat,
         lon: pt.lon,
+        iata: nearest.errKm <= 25 ? nearest.city.iata : undefined,
+        utcOffset: nearest.errKm <= 25 ? nearest.city.utcOffset : undefined,
       },
     ]);
     mapRef.current?.flyTo([pt.lat, pt.lon], 6, { duration: 0.5 });
@@ -243,6 +286,30 @@ export function WorldMap({
     onSetLines([]);
     onSetCircles([]);
   };
+
+  const lineSummaries = useMemo(() => {
+    return lines
+      .map((l, idx) => {
+        const a = pins.find((p) => p.id === l.fromPinId);
+        const b = pins.find((p) => p.id === l.toPinId);
+        if (!a || !b) return null;
+        const dist = haversineKm(a, b);
+        const brg = bearingDeg(a, b);
+        const parts: string[] = [`${Math.round(dist)} км`, `${Math.round(brg)}°`];
+        if (dist <= 1200) parts.push(`авто ~${formatDuration((dist * 1.22) / 85)}`);
+        if (dist <= 1500) parts.push(`поезд ~${formatDuration((dist * 1.15) / 115)}`);
+        if (dist >= 250) parts.push(`рейс ~${formatDuration(dist / 780 + 35 / 60)}`);
+        const tz = formatUtcDelta(a.utcOffset, b.utcOffset);
+        if (tz) parts.push(tz);
+        return {
+          id: l.id,
+          idx: idx + 1,
+          label: `${a.label} → ${b.label}`,
+          detail: parts.join(' · '),
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+  }, [lines, pins]);
 
   const pinNamesJoined = pins.map((p) => p.label).join(' ');
 
@@ -274,7 +341,9 @@ export function WorldMap({
                   <span>
                     {c.nameRu} <span className="meta-line">({c.countryRu})</span>
                   </span>
-                  <span className="mono meta-line">{c.iata}</span>
+                  <span className="mono meta-line">
+                    {c.iata} · UTC{c.utcOffset >= 0 ? `+${c.utcOffset}` : c.utcOffset}
+                  </span>
                 </button>
               ))}
             </div>
@@ -379,6 +448,44 @@ export function WorldMap({
           </div>
         )}
 
+        {lineSummaries.length > 0 && (
+          <div className="field" style={{ gap: '4px' }}>
+            <div className="meta-line" style={{ fontWeight: 500 }}>
+              Маршруты и время в пути
+            </div>
+            <div className="row-list">
+              {lineSummaries.map((ls) => (
+                <div
+                  key={ls.id}
+                  className="row-item"
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}
+                >
+                  <span className="mono" style={{ fontSize: 'var(--text-dense)' }}>
+                    <strong>Л{ls.idx}:</strong> {ls.label} — {ls.detail}
+                  </span>
+                  <div className="row-inline">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => onSendToNotebook(`${ls.label}: ${ls.detail}`)}
+                    >
+                      В блокнот
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      aria-label="Удалить линию"
+                      onClick={() => onSetLines((prev) => prev.filter((x) => x.id !== ls.id))}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {pins.length > 0 && (
           <div className="row-list">
             {pins.map((p) => (
@@ -388,7 +495,9 @@ export function WorldMap({
                 style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}
               >
                 <span className="mono" style={{ fontSize: 'var(--text-dense)' }}>
-                  {p.label} ({formatCoords(p)}){p.iata ? ` · ${p.iata}` : ''}
+                  {p.label} ({formatCoords(p)})
+                  {p.iata ? ` · ${p.iata}` : ''}
+                  {p.utcOffset !== undefined ? ` · UTC${p.utcOffset >= 0 ? `+${p.utcOffset}` : p.utcOffset}` : ''}
                 </span>
                 <div className="row-inline">
                   <button

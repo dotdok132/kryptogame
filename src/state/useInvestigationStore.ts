@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type LeftTab = 'evidence' | 'verdict' | 'notebook';
+export type LeftTab = 'evidence' | 'suspects' | 'verdict' | 'notebook';
 export type RightTab = 'cipher' | 'map' | 'babel' | 'image' | 'audio' | 'terminal';
-export type CaseMode = 'flagship' | 'daily' | 'procedural';
+export type CaseMode = 'flagship' | 'flagship2' | 'daily' | 'procedural';
 export type CaseDepth = 2 | 4 | 6;
 export type HighlightColor = 'amber' | 'crimson' | 'slate';
+export type SuspectVerdictMark = 'unchecked' | 'cleared' | 'contradiction';
+
+export interface UnlockedConfrontation {
+  id: string;
+  suspectId: string;
+  keyword: string;
+  topic: string;
+  reply: string;
+}
 
 export interface TextHighlight {
   id: string;
@@ -25,6 +34,7 @@ export interface MapPin {
   lat: number;
   lon: number;
   iata?: string;
+  utcOffset?: number;
   note?: string;
 }
 
@@ -53,6 +63,9 @@ export interface CaseProgress {
   unlockedArtifactIds: string[];
   unlockedArtifactsData: Record<string, { title: string; body: string; kind: 'note' | 'log' | 'excerpt' }>;
   unlockedNodeLogs: string[];
+  suspectMarks: Record<string, SuspectVerdictMark>;
+  suspectNotes: Record<string, string>;
+  unlockedConfrontations: UnlockedConfrontation[];
   terminalLog: TerminalLogEntry[];
   verdictAccepted: boolean;
   verdictEpilogue?: string;
@@ -75,6 +88,9 @@ const EMPTY_PROGRESS: CaseProgress = {
   unlockedArtifactIds: [],
   unlockedArtifactsData: {},
   unlockedNodeLogs: [],
+  suspectMarks: {},
+  suspectNotes: {},
+  unlockedConfrontations: [],
   terminalLog: DEFAULT_TERMINAL_LOG,
   verdictAccepted: false,
   mapPins: [],
@@ -310,6 +326,60 @@ export function useInvestigationStore(caseKey: string) {
     [update],
   );
 
+  const recordUnlockedNode = useCallback(
+    (address: string) => {
+      const clean = address.trim().toLowerCase();
+      if (!clean) return;
+      update((prev) => ({
+        ...prev,
+        unlockedNodeLogs: prev.unlockedNodeLogs.includes(clean)
+          ? prev.unlockedNodeLogs
+          : [...prev.unlockedNodeLogs, clean],
+      }));
+    },
+    [update],
+  );
+
+  const setSuspectMark = useCallback(
+    (suspectId: string, mark: SuspectVerdictMark) => {
+      update((prev) => ({
+        ...prev,
+        suspectMarks: {
+          ...(prev.suspectMarks ?? {}),
+          [suspectId]: mark,
+        },
+      }));
+    },
+    [update],
+  );
+
+  const setSuspectNote = useCallback(
+    (suspectId: string, note: string) => {
+      update((prev) => ({
+        ...prev,
+        suspectNotes: {
+          ...(prev.suspectNotes ?? {}),
+          [suspectId]: note,
+        },
+      }));
+    },
+    [update],
+  );
+
+  const addUnlockedConfrontation = useCallback(
+    (entry: UnlockedConfrontation) => {
+      update((prev) => {
+        const list = Array.isArray(prev.unlockedConfrontations) ? prev.unlockedConfrontations : [];
+        if (list.some((x) => x.suspectId === entry.suspectId && x.id === entry.id)) return prev;
+        return {
+          ...prev,
+          unlockedConfrontations: [...list, entry],
+        };
+      });
+    },
+    [update],
+  );
+
   const markVerdictAccepted = useCallback(
     (epilogue: string) => {
       update((prev) => ({
@@ -376,6 +446,11 @@ export function useInvestigationStore(caseKey: string) {
 
   const progress: CaseProgress = {
     ...caseProgress,
+    suspectMarks: caseProgress.suspectMarks ?? {},
+    suspectNotes: caseProgress.suspectNotes ?? {},
+    unlockedConfrontations: Array.isArray(caseProgress.unlockedConfrontations)
+      ? caseProgress.unlockedConfrontations
+      : [],
     terminalLog: Array.isArray(caseProgress.terminalLog)
       ? caseProgress.terminalLog
       : DEFAULT_TERMINAL_LOG,
@@ -391,6 +466,10 @@ export function useInvestigationStore(caseKey: string) {
     addHighlight,
     removeHighlight,
     unlockArtifact,
+    recordUnlockedNode,
+    setSuspectMark,
+    setSuspectNote,
+    addUnlockedConfrontation,
     appendTerminalEntries,
     clearTerminalLog,
     markVerdictAccepted,

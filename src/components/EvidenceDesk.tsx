@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
-import { Lock, Unlock, Image as ImageIcon, Volume2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Lock, Unlock, Image as ImageIcon, Volume2, MapPin as MapPinIcon } from 'lucide-react';
 import type { SurfaceArtifact } from '../core/caseTypes';
-import { decryptPayload, verifyAnswerHash } from '../core/cryptoSeal';
+import { findCityInText, type CityRecord } from '../core/cities';
+import { base64ToBytes, decryptPayload, verifyAnswerHash } from '../core/cryptoSeal';
+import { decodeWavPcm16 } from '../core/stego/audioWav';
+import { inspectPng } from '../core/stego/imagePng';
 import type { HighlightColor, TextHighlight } from '../state/useInvestigationStore';
 
 interface EvidenceDeskProps {
@@ -10,18 +13,25 @@ interface EvidenceDeskProps {
   artifacts: SurfaceArtifact[];
   highlights: TextHighlight[];
   unlockedArtifactsData: Record<string, { title: string; body: string; kind: 'note' | 'log' | 'excerpt' }>;
+  telemetry?: {
+    unlockedVaults: number;
+    totalVaults: number;
+    unlockedNodes: number;
+    totalNodes: number;
+    confrontationCount: number;
+  };
   onAddHighlight: (artifactId: string, text: string, color: HighlightColor) => void;
   onRemoveHighlight: (id: string) => void;
   onUnlockArtifact: (id: string, data: { title: string; body: string; kind: 'note' | 'log' | 'excerpt' }) => void;
   onSendToCipher: (text: string) => void;
   onSendToNotebook: (text: string) => void;
+  onPinCityOnMap: (city: CityRecord) => void;
   onOpenImage: (id: string) => void;
   onOpenAudio: (id: string) => void;
 }
 
 function renderHighlightedText(text: string, highlights: TextHighlight[]) {
   if (!highlights.length) return text;
-  // Simple non-overlapping highlight pass sorted by longest phrase first
   const sorted = [...highlights].sort((a, b) => b.text.length - a.text.length);
   type Segment = { text: string; color?: HighlightColor };
   let segments: Segment[] = [{ text }];
@@ -53,17 +63,119 @@ function renderHighlightedText(text: string, highlights: TextHighlight[]) {
   );
 }
 
+function parseReceiptSlips(body: string): Array<{ header: string; lines: string }> {
+  const blocks = body.split(/^---\s*(.+?)\s*---$/gm);
+  if (blocks.length < 3) {
+    return [{ header: 'КВИТАНЦИЯ', lines: body.trim() }];
+  }
+  const slips: Array<{ header: string; lines: string }> = [];
+  for (let i = 1; i < blocks.length; i += 2) {
+    const header = blocks[i]?.trim() ?? '';
+    const lines = (blocks[i + 1] ?? '').trim();
+    if (header || lines) slips.push({ header, lines });
+  }
+  return slips;
+}
+
+function InlineWaveform({ base64 }: { base64: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const meta = useMemo(() => {
+    try {
+      const bytes = base64ToBytes(base64);
+      const { samples, sampleRate } = decodeWavPcm16(bytes);
+      return { samples, sampleRate, dur: samples.length / sampleRate, bytesLen: bytes.length };
+    } catch {
+      return null;
+    }
+  }, [base64]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !meta) return;
+    const width = 560;
+    const height = 84;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#07090b';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = '#232830';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, height / 2);
+    ctx.lineTo(width, height / 2);
+    ctx.stroke();
+
+    const step = Math.max(1, Math.floor(meta.samples.length / width));
+    ctx.fillStyle = '#b8382c';
+    for (let x = 0; x < width; x++) {
+      const start = x * step;
+      let peak = 0;
+      for (let i = 0; i < step && start + i < meta.samples.length; i++) {
+        const a = Math.abs(meta.samples[start + i]);
+        if (a > peak) peak = a;
+      }
+      const barH = Math.max(1, peak * (height - 10));
+      ctx.fillRect(x, (height - barH) / 2, 1, barH);
+    }
+  }, [meta]);
+
+  if (!meta) return null;
+  return (
+    <div className="field" style={{ gap: '6px' }}>
+      <canvas ref={canvasRef} className="inline-waveform" aria-label="Осциллограмма аудиозаписи" />
+      <div className="meta-line mono">
+        {meta.dur.toFixed(2)} с · {meta.sampleRate} Гц · {meta.bytesLen} байт
+      </div>
+    </div>
+  );
+}
+
+function InlineImagePreview({ base64 }: { base64: string }) {
+  const info = useMemo(() => {
+    try {
+      const bytes = base64ToBytes(base64);
+      const parsed = inspectPng(bytes);
+      return {
+        url: `data:image/png;base64,${base64}`,
+        width: parsed.width,
+        height: parsed.height,
+        bytesLen: bytes.length,
+      };
+    } catch {
+      return null;
+    }
+  }, [base64]);
+
+  if (!info) return null;
+  return (
+    <div className="field" style={{ gap: '6px' }}>
+      <div className="inline-preview-wrap">
+        <img src={info.url} alt="Предпросмотр вложенного снимка" className="inline-preview-img" />
+      </div>
+      <div className="meta-line mono">
+        {info.width}×{info.height} px · {info.bytesLen} байт
+      </div>
+    </div>
+  );
+}
+
 export function EvidenceDesk({
   caseTitle,
   caseSummary,
   artifacts,
   highlights,
   unlockedArtifactsData,
+  telemetry,
   onAddHighlight,
   onRemoveHighlight,
   onUnlockArtifact,
   onSendToCipher,
   onSendToNotebook,
+  onPinCityOnMap,
   onOpenImage,
   onOpenAudio,
 }: EvidenceDeskProps) {
@@ -71,6 +183,7 @@ export function EvidenceDesk({
   const [passwordDraft, setPasswordDraft] = useState('');
   const [lockError, setLockError] = useState('');
   const [unlocking, setUnlocking] = useState(false);
+  const [mapNotice, setMapNotice] = useState('');
 
   const active = useMemo(
     () => artifacts.find((a) => a.id === activeId) ?? artifacts[0],
@@ -83,19 +196,30 @@ export function EvidenceDesk({
   );
 
   const getSelectionText = () => {
-    const sel = window.getSelection()?.toString().trim() ?? '';
-    return sel;
+    return window.getSelection()?.toString().trim() ?? '';
   };
 
-  const handleActionOnSelection = (action: 'cipher' | 'note' | 'amber' | 'crimson' | 'slate') => {
+  const handleActionOnSelection = (action: 'cipher' | 'note' | 'map' | 'amber' | 'crimson' | 'slate') => {
     if (!active) return;
+    setMapNotice('');
     const unlocked = unlockedArtifactsData[active.id];
     const fallback = unlocked ? unlocked.body : active.body ?? '';
     const sel = getSelectionText() || fallback;
     if (!sel) return;
-    if (action === 'cipher') onSendToCipher(sel);
-    else if (action === 'note') onSendToNotebook(sel);
-    else onAddHighlight(active.id, sel, action);
+    if (action === 'cipher') {
+      onSendToCipher(sel);
+    } else if (action === 'note') {
+      onSendToNotebook(sel);
+    } else if (action === 'map') {
+      const city = findCityInText(sel);
+      if (city) {
+        onPinCityOnMap(city);
+      } else {
+        setMapNotice('Выделите название города или IATA-код.');
+      }
+    } else {
+      onAddHighlight(active.id, sel, action);
+    }
   };
 
   const handleUnlock = async (e: React.FormEvent) => {
@@ -138,6 +262,8 @@ export function EvidenceDesk({
 
   const unlockedData = unlockedArtifactsData[active.id];
   const isLockedStill = active.kind === 'locked' && !unlockedData;
+  const activeBody = unlockedData ? unlockedData.body : active.body ?? '';
+  const activeKind = unlockedData ? unlockedData.kind : active.kind;
 
   return (
     <div className="panel-flush">
@@ -146,6 +272,14 @@ export function EvidenceDesk({
         <p className="meta-line" style={{ margin: '4px 0 0' }}>
           {caseSummary}
         </p>
+        {telemetry && (
+          <div className="telemetry-strip mono">
+            <span>Материалы: {artifacts.length}</span>
+            <span>Контейнеры: {telemetry.unlockedVaults}/{telemetry.totalVaults}</span>
+            <span>Узлы: {telemetry.unlockedNodes}/{telemetry.totalNodes}</span>
+            <span>Очные ставки: {telemetry.confrontationCount}</span>
+          </div>
+        )}
       </div>
 
       <div className="artifact-list" role="tablist" aria-label="Материалы дела">
@@ -161,6 +295,7 @@ export function EvidenceDesk({
               onClick={() => {
                 setActiveId(art.id);
                 setLockError('');
+                setMapNotice('');
                 setPasswordDraft('');
               }}
             >
@@ -191,6 +326,7 @@ export function EvidenceDesk({
               <p className="prose meta-line" style={{ margin: 0 }}>
                 {active.body || 'Графический файл вложен в дело.'}
               </p>
+              {active.binaryBase64 && <InlineImagePreview base64={active.binaryBase64} />}
               <div className="row-inline">
                 <button type="button" className="btn btn-primary" onClick={() => onOpenImage(active.id)}>
                   <ImageIcon size={14} aria-hidden="true" />
@@ -205,6 +341,7 @@ export function EvidenceDesk({
               <p className="prose meta-line" style={{ margin: 0 }}>
                 {active.body || 'Аудиофайл вложен в дело.'}
               </p>
+              {active.binaryBase64 && <InlineWaveform base64={active.binaryBase64} />}
               <div className="row-inline">
                 <button type="button" className="btn btn-primary" onClick={() => onOpenAudio(active.id)}>
                   <Volume2 size={14} aria-hidden="true" />
@@ -255,6 +392,14 @@ export function EvidenceDesk({
                   <button
                     type="button"
                     className="btn btn-sm"
+                    onClick={() => handleActionOnSelection('map')}
+                  >
+                    <MapPinIcon size={13} aria-hidden="true" />
+                    <span>На карту</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
                     onClick={() => handleActionOnSelection('note')}
                   >
                     В блокнот
@@ -273,9 +418,54 @@ export function EvidenceDesk({
                 </div>
               </div>
 
-              <div className={`dossier-sheet${active.mono || unlockedData?.kind === 'log' ? ' mono' : ''}`}>
-                {renderHighlightedText(unlockedData ? unlockedData.body : active.body ?? '', activeHighlights)}
-              </div>
+              {mapNotice && (
+                <div className="meta-line mono" style={{ fontSize: 'var(--text-dense)' }}>
+                  {mapNotice}
+                </div>
+              )}
+
+              {activeKind === 'receipt' ? (
+                <div className="receipt-grid">
+                  {parseReceiptSlips(activeBody).map((slip, i) => (
+                    <div key={i} className="receipt-slip">
+                      <div className="receipt-slip-header">{slip.header}</div>
+                      <div className="receipt-slip-body">
+                        {renderHighlightedText(slip.lines, activeHighlights)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : activeKind === 'log' ? (
+                <div className="log-sheet">
+                  {activeBody.split('\n').map((line, i) => {
+                    const tsMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
+                    const ts = tsMatch ? tsMatch[1] : '';
+                    const rest = tsMatch ? tsMatch[2] : line;
+                    const payloadMatch = rest.match(/(?:RAW HEX|ACK|PAYLOAD[^:]*):\s*(.+)$/);
+                    return (
+                      <div key={i} className="log-line">
+                        <div className="log-line-text">
+                          {ts && <span className="log-ts">{ts} </span>}
+                          <span>{renderHighlightedText(rest, activeHighlights)}</span>
+                        </div>
+                        {payloadMatch && (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm log-action"
+                            onClick={() => onSendToCipher(payloadMatch[1].trim())}
+                          >
+                            → Дешифратор
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className={`dossier-sheet${active.mono ? ' mono' : ''}`}>
+                  {renderHighlightedText(activeBody, activeHighlights)}
+                </div>
+              )}
 
               {activeHighlights.length > 0 && (
                 <div className="field">

@@ -17,6 +17,8 @@ import { detectAlphabet, type AlphabetId } from '../core/alphabets';
 interface CipherLabProps {
   initialText: string;
   onSendToNotebook: (text: string) => void;
+  onSendToBabelHex?: (hex: string) => void;
+  onSendToTerminal?: (text: string) => void;
 }
 
 type CipherSubTab = 'workbench' | 'fan' | 'analyze';
@@ -36,7 +38,12 @@ function makeStep(cipherId: string): PipelineStep {
   };
 }
 
-export function CipherLab({ initialText, onSendToNotebook }: CipherLabProps) {
+export function CipherLab({
+  initialText,
+  onSendToNotebook,
+  onSendToBabelHex,
+  onSendToTerminal,
+}: CipherLabProps) {
   const [subTab, setSubTab] = useState<CipherSubTab>('workbench');
   const [input, setInput] = useState(initialText);
   const [lastProp, setLastProp] = useState(initialText);
@@ -171,6 +178,24 @@ export function CipherLab({ initialText, onSendToNotebook }: CipherLabProps) {
                   <Copy size={14} aria-hidden="true" />
                   <span>{copied ? 'Скопировано' : 'Копировать'}</span>
                 </button>
+                {onSendToBabelHex && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => onSendToBabelHex(pipelineResult.output.trim())}
+                  >
+                    В Вавилон
+                  </button>
+                )}
+                {onSendToTerminal && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => onSendToTerminal(pipelineResult.output.trim())}
+                  >
+                    В терминал
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"

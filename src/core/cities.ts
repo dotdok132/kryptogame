@@ -156,3 +156,62 @@ export function searchCities(query: string, limit = 12): CityRecord[] {
 export function findCityById(id: string): CityRecord | undefined {
   return WORLD_CITIES.find((c) => c.id === id);
 }
+
+/**
+ * Resolve a city mention in arbitrary text, including Russian inflected forms
+ * (e.g. "Базеле", "Берна", "Милане", "Филадельфии", "Цюрихе", "Чикаго").
+ */
+export function findCityInText(text: string): CityRecord | undefined {
+  const clean = text.trim().toLowerCase().replaceAll('ё', 'е');
+  if (!clean) return undefined;
+
+  // 1. Exact IATA, Russian, English, or Ukrainian match
+  for (const c of WORLD_CITIES) {
+    const ru = c.nameRu.toLowerCase().replaceAll('ё', 'е');
+    const en = c.nameEn.toLowerCase();
+    const uk = c.nameUk.toLowerCase();
+    if (clean === ru || clean === en || clean === uk || clean === c.iata.toLowerCase()) {
+      return c;
+    }
+  }
+
+  // 2. Substring match on nominative names (longest first)
+  const sorted = [...WORLD_CITIES].sort((a, b) => b.nameRu.length - a.nameRu.length);
+  for (const c of sorted) {
+    const ru = c.nameRu.toLowerCase().replaceAll('ё', 'е');
+    const en = c.nameEn.toLowerCase();
+    if ((ru.length >= 4 && clean.includes(ru)) || (en.length >= 4 && clean.includes(en))) {
+      return c;
+    }
+  }
+
+  // 3. Stem match for inflected Russian city names
+  const words = clean.split(/[^a-zа-я0-9\-]+/).filter((w) => w.length >= 4);
+  for (const word of words) {
+    for (const c of sorted) {
+      const ru = c.nameRu.toLowerCase().replaceAll('ё', 'е');
+      if (ru.length < 4) continue;
+      // Strip common Russian noun endings to get a safe stem
+      const stem =
+        ru.length >= 7
+          ? ru.slice(0, ru.length - 2)
+          : ru.length >= 5
+            ? ru.slice(0, ru.length - 1)
+            : ru;
+      if (word.startsWith(stem) && Math.abs(word.length - ru.length) <= 3) {
+        return c;
+      }
+      if (ru.endsWith('ия') && word.startsWith(ru.slice(0, -1))) {
+        return c;
+      }
+      if (ru.endsWith('а') || ru.endsWith('ь') || ru.endsWith('й')) {
+        if (word.startsWith(ru.slice(0, -1)) && Math.abs(word.length - ru.length) <= 2) {
+          return c;
+        }
+      }
+    }
+  }
+
+  return undefined;
+}
+

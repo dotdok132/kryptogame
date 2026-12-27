@@ -1,6 +1,6 @@
 import { findInBabel } from './babel';
 import type { CaseDepth } from '../state/useInvestigationStore';
-import type { InvestigationCase, SealedNode, SurfaceArtifact } from './caseTypes';
+import type { InvestigationCase, SealedConfrontation, SealedNode, SurfaceArtifact, SuspectDossier } from './caseTypes';
 import { WORLD_CITIES, type CityRecord } from './cities';
 import { runCipher } from './ciphers';
 import { encodeZeroWidth } from './ciphers/stegoAndMath';
@@ -211,6 +211,32 @@ interface SuspectRecord {
   isCulprit: boolean;
   alibiType: 'tz' | 'far1' | 'far2' | 'cover';
   city: CityRecord;
+}
+
+async function sealProceduralConfrontations(
+  specs: Array<{ id: string; keywords: string[]; topic: string; reply: string }>,
+  rand: () => number,
+  iterations: number,
+): Promise<SealedConfrontation[]> {
+  const out: SealedConfrontation[] = [];
+  for (const spec of specs) {
+    const payload = JSON.stringify({ topic: spec.topic, reply: spec.reply });
+    const triggers = [];
+    for (const kw of spec.keywords) {
+      triggers.push({
+        hash: await hashAnswer(kw, seededBytes(rand, 16), iterations),
+        sealedReply: await encryptPayload(
+          payload,
+          kw,
+          iterations,
+          seededBytes(rand, 16),
+          seededBytes(rand, 12),
+        ),
+      });
+    }
+    out.push({ id: spec.id, triggers });
+  }
+  return out;
 }
 
 export async function generateProceduralCase(
@@ -661,12 +687,98 @@ export async function generateProceduralCase(
     seededBytes(rand, 12),
   );
 
+  // Build sealed interactive confrontations for all 4 suspects
+  const confIter = Math.min(iterations, 5000);
+  const builtSuspects: SuspectDossier[] = [];
+  for (const s of suspects) {
+    let summary = '';
+    let specs: Array<{ id: string; keywords: string[]; topic: string; reply: string }> = [];
+    if (s.alibiType === 'tz') {
+      summary = `Вылет в ${s.city.nameRu} в ${formatTimeMinutes(depOfficeMin)} (${incTzLabel}), посадка в ${arrTzFmt.time} (${tzLabel}).`;
+      specs = [
+        {
+          id: `${s.card}-tz`,
+          keywords: [s.city.nameRu.toLowerCase(), 'рейс', 'время', 'перелет', 'utc'],
+          topic: 'Разница поясов',
+          reply: `${officeCity.nameRu} — ${incTzLabel}, ${s.city.nameRu} — ${tzLabel}. Реальная длительность перелёта — ${Math.floor(flightMin / 60)}ч ${String(flightMin % 60).padStart(2, '0')}м. Чеки отеля и утреннего кофе подтверждают моё присутствие там.`,
+        },
+        {
+          id: `${s.card}-reset`,
+          keywords: ['считыватель', 'сброс', 'буфер', 'карта'],
+          topic: 'Доступ к считывателю',
+          reply: `Общая памятка открыта для всех четырёх сотрудников уровня 3. Меня в момент выгрузки (${incLocalStr}) вообще не было в ${officeCity.nameRu}.`,
+        },
+      ];
+    } else if (s.alibiType === 'far1') {
+      summary = `Возвращал${s.gender === 'f' ? 'ась' : 'ся'} из ${s.city.nameRu}, заправка в ${formatTimeMinutes(fuelMin)} (${incTzLabel}).`;
+      specs = [
+        {
+          id: `${s.card}-fuel`,
+          keywords: [s.city.nameRu.toLowerCase(), 'заправка', 'азс', formatTimeMinutes(fuelMin)],
+          topic: 'Чек АЗС',
+          reply: `От ${s.city.nameRu} до ${officeCity.nameRu} около ${Math.round(haversineKm(s.city, officeCity))} км. Чек пробит в ${formatTimeMinutes(fuelMin)} — до ${incLocalStr} доехать физически невозможно.`,
+        },
+        {
+          id: `${s.card}-gw`,
+          keywords: ['шлюз', 'метка', 'ack', 'dns'],
+          topic: 'След шлюза',
+          reply: 'Внешний шлюз автоматически вшивает невидимую метку отдела и номера карты в строку подтверждения ACK.',
+        },
+      ];
+    } else if (s.alibiType === 'far2') {
+      summary = `Был${s.gender === 'f' ? 'а' : ''} в ${s.city.nameRu}: банкомат в ${formatTimeMinutes(atmMin)}, заселение в ${formatTimeMinutes(checkinMin)}.`;
+      specs = [
+        {
+          id: `${s.card}-reset`,
+          keywords: ['считыватель', 'сброс', 'буфер', 'памятка'],
+          topic: 'Памятка сброса',
+          reply: `Да, я обновлял${s.gender === 'f' ? 'а' : ''} инструкцию для всех четырёх сотрудников уровня 3. Кстати, именно из отдела ${culprit.dept} на прошлой неделе спрашивали про очистку буфера.`,
+        },
+        {
+          id: `${s.card}-stay`,
+          keywords: [s.city.nameRu.toLowerCase(), 'банкомат', 'отель', formatTimeMinutes(atmMin)],
+          topic: 'Подтверждение поездки',
+          reply: `Дистанция около ${Math.round(haversineKm(s.city, officeCity))} км. Банкомат в ${formatTimeMinutes(atmMin)} и регистрация в гостинице в ${formatTimeMinutes(checkinMin)} полностью исключают моё участие.`,
+        },
+      ];
+    } else {
+      summary = `Ужин в ${s.city.nameRu} около ${formatTimeMinutes(coverDinnerMin)} (${incTzLabel}), якобы ночёвка в гостинице и возвращение в 07:00.`;
+      specs = [
+        {
+          id: `${s.card}-ticket`,
+          keywords: ['билет', 'наличные', formatTimeMinutes(ticketMin), 'ночной', 'поезд'],
+          topic: 'Ночной билет за наличные',
+          reply: `Ладно, я возвращал${s.gender === 'f' ? 'ась' : 'ся'} ночью! Но без следа моей учётки в шлюзе вы ничего не докажете.`,
+        },
+        {
+          id: `${s.card}-hotel`,
+          keywords: ['отель', 'гостиница', 'чек', s.city.nameRu.toLowerCase(), 'ужин'],
+          topic: 'Отсутствие гостиницы',
+          reply: 'Квитанция из гостиницы... не сохранилась. Оплачивал' + (s.gender === 'f' ? 'а' : '') + ' не картой. Хватит задавать вопросы про этот вечер!',
+        },
+      ];
+    }
+    builtSuspects.push({
+      id: `s-${s.card}`,
+      fullName: `${s.first} ${s.surname}`,
+      surname: s.surname,
+      role: s.role,
+      department: s.dept,
+      cardNumber: s.card,
+      phoneExt: s.ext,
+      claimedCity: s.city.nameRu,
+      statementSummary: summary,
+      confrontations: await sealProceduralConfrontations(specs, rand, confIter),
+    });
+  }
+
   return {
-    id: `proc-${seed}-v2-d${depth}`,
+    id: `proc-${seed}-v3-d${depth}`,
     title: `Архив: ${seed}`,
     seed,
-    summary: `Процедурное дело (глубина ${depth}, ${officeCity.nameRu}). Все материалы и протокол доступны сразу.`,
+    summary: `Процедурное дело (глубина ${depth}, ${officeCity.nameRu}). Все материалы, карточки фигурантов и протокол доступны сразу.`,
     artifacts,
+    suspects: builtSuspects,
     sealedNodes,
     verdict: {
       fields,

@@ -4,6 +4,7 @@ export interface Dictionary {
   appName: string;
   tabs: {
     evidence: string;
+    suspects: string;
     verdict: string;
     notebook: string;
     cipher: string;
@@ -15,6 +16,7 @@ export interface Dictionary {
   };
   caseModes: {
     flagship: string;
+    flagship2: string;
     daily: string;
     procedural: string;
   };

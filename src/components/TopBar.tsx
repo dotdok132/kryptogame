@@ -50,6 +50,7 @@ export function TopBar({
           onChange={(e) => handleModeSelect(e.target.value as CaseMode)}
         >
           <option value="flagship">{dict.caseModes.flagship}</option>
+          <option value="flagship2">{dict.caseModes.flagship2}</option>
           <option value="daily">{dict.caseModes.daily}</option>
           <option value="procedural">{dict.caseModes.procedural}</option>
         </select>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   findInBabel,
   formatBabelAddress,
@@ -8,10 +8,12 @@ import {
 } from '../core/babel';
 
 interface BabelLabProps {
+  externalHex?: { hex: string; seq: number } | null;
   onSendToNotebook: (text: string) => void;
 }
 
-export function BabelLab({ onSendToNotebook }: BabelLabProps) {
+export function BabelLab({ externalHex, onSendToNotebook }: BabelLabProps) {
+  const lastExtSeqRef = useRef(0);
   const [tab, setTab] = useState<'browse' | 'search'>('browse');
   const [lang, setLang] = useState<BabelLang>('ru');
   const [addr, setAddr] = useState<BabelAddress>({
@@ -24,6 +26,13 @@ export function BabelLab({ onSendToNotebook }: BabelLabProps) {
   const [highlightQuery, setHighlightQuery] = useState('');
   const [searchPhrase, setSearchPhrase] = useState('');
   const [foundAddr, setFoundAddr] = useState<BabelAddress | null>(null);
+
+  useEffect(() => {
+    if (!externalHex || externalHex.seq === lastExtSeqRef.current) return;
+    lastExtSeqRef.current = externalHex.seq;
+    setAddr((prev) => ({ ...prev, hex: externalHex.hex.trim() }));
+    setTab('browse');
+  }, [externalHex]);
 
   const pageText = useMemo(() => getBabelPage(addr, lang), [addr, lang]);
 

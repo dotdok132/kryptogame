@@ -795,6 +795,159 @@ textarea::placeholder {
   background: var(--bg-hover);
 }
 
+/* Case telemetry strip */
+.telemetry-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-dense);
+  color: var(--text-secondary);
+}
+
+/* Receipt slips */
+.receipt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.receipt-slip {
+  background: var(--bg-paper);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: var(--text-dense);
+  display: flex;
+  flex-direction: column;
+}
+
+.receipt-slip-header {
+  padding: 6px 10px;
+  border-bottom: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+.receipt-slip-body {
+  padding: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+/* Structured log sheet */
+.log-sheet {
+  background: var(--bg-paper);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-dense);
+  display: flex;
+  flex-direction: column;
+}
+
+.log-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  word-break: break-word;
+}
+
+.log-line:last-child {
+  border-bottom: 0;
+}
+
+.log-line-text {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.45;
+}
+
+.log-ts {
+  color: var(--text-muted);
+}
+
+.log-action {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Inline media previews in EvidenceDesk */
+.inline-preview-wrap {
+  border: 1px solid var(--border);
+  background: #050607;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.inline-preview-img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.inline-waveform {
+  width: 100%;
+  height: 84px;
+  border: 1px solid var(--border);
+  background: #07090b;
+  display: block;
+}
+
+/* Suspect board & confrontations */
+.suspect-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.suspect-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.suspect-mark-cleared {
+  border-left-color: #6b9a63;
+}
+
+.suspect-mark-contradiction {
+  border-left-color: var(--accent);
+}
+
+.confrontation-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.confrontation-reply {
+  border-left: 2px solid var(--accent);
+  background: var(--accent-subtle);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* Leaflet overrides for dark theme */
 .leaflet-container {
   background: #0b0e11 !important;

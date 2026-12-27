@@ -31,6 +31,29 @@ export interface SealedNode {
   keyHash?: SealedHash;
 }
 
+export interface SealedConfrontationTrigger {
+  hash: SealedHash;
+  sealedReply: SealedPayload;
+}
+
+export interface SealedConfrontation {
+  id: string;
+  triggers: SealedConfrontationTrigger[];
+}
+
+export interface SuspectDossier {
+  id: string;
+  fullName: string;
+  surname: string;
+  role: string;
+  department: string;
+  cardNumber: string;
+  phoneExt: string;
+  claimedCity: string;
+  statementSummary: string;
+  confrontations: SealedConfrontation[];
+}
+
 export interface VerdictFieldSpec {
   id: string;
   label: string;
@@ -49,6 +72,7 @@ export interface InvestigationCase {
   seed: string;
   summary: string;
   artifacts: SurfaceArtifact[];
+  suspects?: SuspectDossier[];
   sealedNodes: SealedNode[];
   verdict: SealedVerdict;
 }
