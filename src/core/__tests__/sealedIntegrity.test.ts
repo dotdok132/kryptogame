@@ -5,11 +5,18 @@ import { inspectPng } from '../stego/imagePng';
 
 describe('sealed case structural integrity', () => {
   it('loads flagship bundle with valid artifacts and sealed envelopes', () => {
-    expect(FLAGSHIP_CASE_01.artifacts.length).toBeGreaterThanOrEqual(5);
+    expect(FLAGSHIP_CASE_01.artifacts.length).toBeGreaterThanOrEqual(7);
     expect(FLAGSHIP_CASE_01.sealedNodes.length).toBeGreaterThanOrEqual(1);
     expect(FLAGSHIP_CASE_01.verdict.fields.length).toBe(3);
     expect(FLAGSHIP_CASE_01.verdict.tupleHash.iterations).toBeGreaterThanOrEqual(100_000);
     expect(FLAGSHIP_CASE_01.verdict.sealedEpilogue.ct.length).toBeGreaterThan(20);
+
+    const receipt = FLAGSHIP_CASE_01.artifacts.find((a) => a.kind === 'receipt');
+    expect(receipt?.body).toBeTruthy();
+    expect(receipt!.body!).not.toContain('====');
+    expect(receipt!.body!).not.toContain('[NODE]');
+    expect(receipt!.body!).not.toContain('[KEY-BLOCK]');
+    expect(receipt!.body!).not.toContain('ДУГА:');
 
     for (const art of FLAGSHIP_CASE_01.artifacts) {
       if (art.kind === 'image') {

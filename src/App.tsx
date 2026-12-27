@@ -43,9 +43,9 @@ export function App() {
   const [generatingCase, setGeneratingCase] = useState(false);
 
   const activeCaseKey = useMemo(() => {
-    if (mode === 'flagship') return 'flagship-01';
-    if (mode === 'daily') return `daily:${getTodayUtcSeed()}`;
-    return `proc:${procSeed}:d${procDepth}`;
+    if (mode === 'flagship') return FLAGSHIP_CASE_01.id;
+    if (mode === 'daily') return `daily:v2:${getTodayUtcSeed()}`;
+    return `proc:v2:${procSeed}:d${procDepth}`;
   }, [mode, procSeed, procDepth]);
 
   useEffect(() => {

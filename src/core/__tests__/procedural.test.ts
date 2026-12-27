@@ -9,7 +9,14 @@ describe('procedural seeded case generator', () => {
     const b = await generateProceduralCase('TEST-SEED-1', 6, { iterations: 1000 });
     expect(a.verdict.tupleHash.hash).toBe(b.verdict.tupleHash.hash);
     expect(a.artifacts.length).toBe(b.artifacts.length);
+    expect(a.artifacts.length).toBeGreaterThanOrEqual(8);
     expect(a.sealedNodes.length).toBe(1);
+
+    const receipt6 = a.artifacts.find((x) => x.kind === 'receipt');
+    expect(receipt6?.body).toBeTruthy();
+    expect(receipt6!.body!).not.toContain('====');
+    expect(receipt6!.body!).not.toContain('[NODE]');
+    expect(receipt6!.body!).not.toContain('[KEY-BLOCK]');
 
     const pngArt = a.artifacts.find((x) => x.kind === 'image');
     expect(pngArt?.binaryBase64).toBeTruthy();
@@ -22,7 +29,13 @@ describe('procedural seeded case generator', () => {
     const wb = base64ToBytes(wavArt!.binaryBase64!);
     expect(String.fromCharCode(wb[0], wb[1], wb[2], wb[3])).toBe('RIFF');
 
+    const d4 = await generateProceduralCase('TEST-SEED-4', 4, { iterations: 1000 });
+    expect(d4.artifacts.length).toBeGreaterThanOrEqual(7);
+    expect(d4.verdict.fields.length).toBe(3);
+    expect(d4.sealedNodes.length).toBe(1);
+
     const d2 = await generateProceduralCase('TEST-SEED-2', 2, { iterations: 1000 });
+    expect(d2.artifacts.length).toBeGreaterThanOrEqual(4);
     expect(d2.verdict.fields.length).toBe(2);
     expect(d2.sealedNodes.length).toBe(0);
   });
